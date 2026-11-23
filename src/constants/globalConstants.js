@@ -6,3 +6,6 @@ export const AUTH_MODAL_Z_INDEX = 1400;
 
 /** Every instance except the Ontology Curation Portal (/ocp/) is a vocabulary tool: its main page is the vocabulary. */
 export const IS_VOCABULARY_INSTANCE = process.env.REACT_APP_PUBLIC_URL !== '/ocp/';
+
+/** Error code of the server for a deactivated account (server/lib/errors.js, backend/errors.py). */
+export const ACCOUNT_DEACTIVATED = 'ACCOUNT_DEACTIVATED';

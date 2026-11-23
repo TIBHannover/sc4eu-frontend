@@ -56,6 +56,11 @@ export const proxyRoutes = [
         errors: { ...networkErrors(NETWORK_ERROR), denied: NETWORK_ERROR, empty: { error: 'Could not find user' } }
     },
     {
+        // self-service anonymization: the user id comes from the JWT, never from the client
+        method: 'POST', path: '/user/anonymize', target: 'backend', to: '/users/delete/', upstreamMethod: 'GET', body: () => undefined,
+        identity: 'userId', auth: 'login', errors: networkErrors(NETWORK_ERROR)
+    },
+    {
         method: 'GET', path: '/user/projects', target: 'backend', to: '/user/projects/',
         query: req => ({ userId: req.query.userId }), auth: { selfOr: ADMINS }, errors: networkErrors(NETWORK_ERROR_OCCURRED)
     },

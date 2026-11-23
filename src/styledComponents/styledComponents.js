@@ -1,4 +1,4 @@
-import { Badge, Chip, Button, Tooltip, Card, IconButton, styled } from '@mui/material';
+import { Badge, Chip, Button, Tooltip, Card, IconButton, Paper, styled } from '@mui/material';
 import MuiSwipeableDrawer from '@mui/material/SwipeableDrawer';
 import { tooltipClasses } from '@mui/material/Tooltip';
 import PropTypes from 'prop-types';
@@ -2240,3 +2240,17 @@ export const Notification = styled('div')(({ theme }) => ({
     animation: `${props => (props.show ? fadeIn : fadeOut)} 0.5s forwards`
 }));
 //
+
+// DeleteProfileSection.js
+/** Box with a coloured left edge for one action on the profile page, e.g. "Anonymize profile" or "Full deletion". */
+export const StyledProfileActionGroup = styled(Paper, { shouldForwardProp: prop => prop !== 'accent' && prop !== 'filled' })(
+    ({ theme, accent, filled }) => ({
+        border: `1px solid ${theme.palette.divider}`,
+        borderLeft: `6px solid ${accent}`,
+        borderRadius: 4,
+        padding: theme.spacing(2),
+        marginBottom: theme.spacing(2),
+        color: theme.palette.text.primary,
+        backgroundColor: filled ? theme.palette.action.hover : 'transparent'
+    })
+);

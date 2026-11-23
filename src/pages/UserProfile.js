@@ -4,11 +4,14 @@ import { Checkbox, FormControlLabel } from '@mui/material';
 import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 import PropTypes from 'prop-types';
+import { withTheme } from '@emotion/react';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router-dom';
 import UserViewDetails from 'components/UserViewDetails';
 import { getUserProfile, updateUserSettings } from '../network/UserProfileCalls';
 import { LINKEDIN_CONSENT_TEXT, LINKEDIN_CONSENT_CHANGED_EVENT } from '../components/ReusableComponents/LinkedInConsentBanner';
+import DeleteProfileSection from '../components/DeleteProfileSection';
+import { resetAuth } from '../redux/actions/auth';
 import AlertPopUp from '../components/ReusableComponents/AlertPopUp';
 
 class UserProfile extends Component {
@@ -56,6 +59,12 @@ class UserProfile extends Component {
         }
     };
 
+    handleAnonymized = async () => {
+        this.props.history.push('/');
+        window.location.reload();
+        await this.props.resetAuth();
+    };
+
     PopUpCallback = confirmed => {
         if (confirmed) {
             this.setState({ isPopUpOpen: false });
@@ -95,10 +104,12 @@ class UserProfile extends Component {
                             <UserViewDetails info={this.state.data} mode="read-only" />
                             {this.isOwnProfile() && (
                                 <FormControlLabel
-                                    control={<Checkbox checked={this.state.linkedinConsent} onChange={this.handleConsentChange} />}
+                                    control={<Checkbox sx={{ color: this.props.theme.palette.text.secondary, '&.Mui-checked': { color: this.props.theme.palette.secondary.main } }} checked={this.state.linkedinConsent} onChange={this.handleConsentChange} />}
                                     label={LINKEDIN_CONSENT_TEXT}
+                                    sx={{ color: this.props.theme.palette.text.primary }}
                                 />
                             )}
+                            {this.isOwnProfile() && <DeleteProfileSection onAccountClosed={this.handleAnonymized} />}
                         </>
                     ) : (
                         <AlertPopUp
@@ -119,7 +130,10 @@ UserProfile.propTypes = {
             userId: PropTypes.string.isRequired
         }).isRequired
     }).isRequired,
-    history: PropTypes.object.isRequired
+    history: PropTypes.object.isRequired,
+    user: PropTypes.object,
+    theme: PropTypes.object.isRequired,
+    resetAuth: PropTypes.func.isRequired
 };
 
 const mapStateToProps = state => {
@@ -128,6 +142,8 @@ const mapStateToProps = state => {
     };
 };
 
-const mapDispatchToProps = dispatch => ({});
+const mapDispatchToProps = dispatch => ({
+    resetAuth: () => dispatch(resetAuth())
+});
 
-export default connect(mapStateToProps, mapDispatchToProps)(withRouter(UserProfile));
+export default connect(mapStateToProps, mapDispatchToProps)(withRouter(withTheme(UserProfile)));

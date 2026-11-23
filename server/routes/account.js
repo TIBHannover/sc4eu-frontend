@@ -12,7 +12,8 @@ import {
     verifyEmailVerifyToken,
     verifyPasswordResetToken
 } from '../lib/tokens.js';
-import { callUpstreamJson } from '../lib/upstream.js';
+import { backendPost, callUpstreamJson } from '../lib/upstream.js';
+import deletionRequestHtml from '../templates/deletionRequest.js';
 import emailVerificationHtml from '../templates/emailVerification.js';
 import passwordResetHtml from '../templates/passwordReset.js';
 
@@ -148,6 +149,47 @@ accountRouter.post('/auth/projectAccessEmail', requireLogin(), async (req, res) 
         return res.json(mailSent ? { success: true, message: 'Email have been sent successfully' } : failed);
     } catch (error) {
         console.error('projectAccessEmail:', error.message);
+        return res.json(failed);
+    }
+});
+
+/** E-mail addresses of all System Admins. */
+async function getSystemAdminEmails() {
+    const { data: admins } = await callUpstreamJson('backend', { path: '/users/getAllSystemAdmin/' });
+    return (Array.isArray(admins) ? admins : []).map(admin => admin.email_address).filter(Boolean);
+}
+
+/** Profile of the logged-in user (identity from the login JWT). */
+async function getOwnProfile(auth) {
+    const { data } = await callUpstreamJson('backend', { path: '/users/viewProfile/', query: { userId: auth.userId, token: auth.bToken } });
+    return data?.user;
+}
+
+// "Request full deletion": the System Admins get an e-mail, then the account is deactivated (no login any more).
+// Recipients and text are built here; the client sends nothing but its login token.
+accountRouter.post('/user/requestDeletion', requireLogin(), async (req, res) => {
+    const failed = { success: false, message: TRY_AGAIN };
+    try {
+        const [adminEmails, profile] = await Promise.all([getSystemAdminEmails(), getOwnProfile(req.auth)]);
+        if (adminEmails.length === 0 || !profile?.email) {
+            return res.json(failed);
+        }
+
+        const user = { id: req.auth.userId, name: profile.name, email: profile.email };
+        const { subject, body } = deletionRequestHtml(user);
+        const mailSent = await sendMail({ to: adminEmails, subject, html: body, replyTo: user.email });
+        if (!mailSent) {
+            return res.json(failed); // nothing changed: the user can try again
+        }
+
+        const { data } = await callUpstreamJson('backend', { method: 'POST', path: '/users/request_deletion/', json: { userId: req.auth.userId } });
+        if (!data?.success) {
+            return res.json(failed);
+        }
+        forgetActiveAccount(req.auth.userId); // the token stops working now
+        return res.json({ success: true, message: 'Your request has been sent to the administrators and your account has been deactivated' });
+    } catch (error) {
+        console.error('requestDeletion:', error.message);
         return res.json(failed);
     }
 });

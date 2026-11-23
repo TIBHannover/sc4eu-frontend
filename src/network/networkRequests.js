@@ -1,4 +1,32 @@
 import { Cookies } from 'react-cookie';
+import { store, history } from '../store';
+import ROUTES from '../constants/routes';
+import { ACCOUNT_DEACTIVATED } from '../constants/globalConstants';
+import { CLOSE_AUTHENTICATION_DIALOG, RESET_AUTH } from '../redux/actions/types';
+
+/**
+ * Every request goes through this check: if the server answers that the account is deactivated (HTTP 403, code
+ * ACCOUNT_DEACTIVATED), the user is signed out and sees the "account deactivated" page, wherever the request came from.
+ */
+const checkAccountDeactivated = async response => {
+    if (response.status === 403) {
+        const body = await response
+            .clone()
+            .json()
+            .catch(() => null);
+        if (body?.code === ACCOUNT_DEACTIVATED) {
+            const cookies = new Cookies();
+            cookies.remove('token', { path: process.env.REACT_APP_PUBLIC_URL });
+            cookies.remove('token_expires_in', { path: process.env.REACT_APP_PUBLIC_URL });
+            if (history.location.pathname !== ROUTES.ACCOUNT_DEACTIVATED) {
+                history.push(ROUTES.ACCOUNT_DEACTIVATED);
+            }
+            store.dispatch({ type: CLOSE_AUTHENTICATION_DIALOG });
+            store.dispatch({ type: RESET_AUTH });
+        }
+    }
+    return response;
+};
 
 /** Adds "Authorization: Bearer <login token>" if the user is logged in (for raw fetch calls). */
 export const withAuthHeader = (headers = {}) => {
@@ -28,6 +56,7 @@ export const submitGetRequest = (url, headers, send_token = false) => {
             method: 'GET',
             headers: myHeaders
         })
+            .then(checkAccountDeactivated)
             .then(response => {
                 if (!response.ok) {
                     const error = new Error(`Error response. (${response.status}) ${response.statusText}`);
@@ -69,6 +98,7 @@ export const submitPostRequest = (url, headers, data, jsonStringify = true, send
 
     return new Promise((resolve, reject) => {
         fetch(url, { method: 'POST', headers: myHeaders, body: data })
+            .then(checkAccountDeactivated)
             .then(response => {
                 if (!response.ok) {
                     const json = response.json();
@@ -107,6 +137,7 @@ export const submitPutRequest = (url, headers, data, jsonStringify = true) => {
     }
     return new Promise((resolve, reject) => {
         fetch(url, { method: 'PUT', headers: myHeaders, body: data })
+            .then(checkAccountDeactivated)
             .then(response => {
                 if (!response.ok) {
                     const json = response.json();

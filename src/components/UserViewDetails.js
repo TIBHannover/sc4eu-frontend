@@ -17,7 +17,7 @@ class UserViewDetails extends Component {
         const { theme } = this.props;
         return (
             <FormGroup row>
-                <Label for="exampleEmail" sm={2}>
+                <Label for="exampleEmail" sm={2} style={{ color: theme.palette.text.primary }}>
                     {label}
                 </Label>
                 <Col sm={10} style={{ display: 'flex' }}>
@@ -89,19 +89,21 @@ class UserViewDetails extends Component {
     };
 
     render() {
+        const { theme } = this.props;
+        const textStyle = { color: theme.palette.text.primary };
         return (
-            <Container>
+            <Container style={textStyle}>
                 {!this.props.info.error && (
                     <>
                         <div style={{ padding: '10px', display: 'flex' }}>
-                            <UserAvatar identifier={this.props.user.userId} className="rounded-circle" size={80} id="TooltipExample" />
-                            <h1 style={{ paddingLeft: '20px', paddingTop: '15px' }}>{this.props.info.user.name}</h1>
+                            <UserAvatar identifier={this.props.user?.userId} className="rounded-circle" size={80} id="TooltipExample" />
+                            <h1 style={{ paddingLeft: '20px', paddingTop: '15px', ...textStyle }}>{this.props.info.user.name}</h1>
                         </div>
-                        <hr />
+                        <hr style={{ borderColor: theme.palette.divider }} />
                         {this.props.mode === 'read-write' && <div>{this.createTable(this.props.info.user)}</div>}
                     </>
                 )}
-                {this.props.info.error && <h1>{this.props.info.error}</h1>}
+                {this.props.info.error && <h1 style={textStyle}>{this.props.info.error}</h1>}
             </Container>
         );
     }
@@ -120,6 +122,7 @@ const mapDispatchToProps = dispatch => ({
 UserViewDetails.propTypes = {
     info: PropTypes.object.isRequired,
     mode: PropTypes.string,
+    theme: PropTypes.object.isRequired,
     redux_updateUserSettings: PropTypes.func.isRequired
 };
 

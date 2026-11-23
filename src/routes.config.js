@@ -20,6 +20,7 @@ import WebProtege from './pages/WebProtege';
 import ProjectList from './pages/ProjectList';
 import EmailVerify from './pages/EmailVerify';
 import loginFailedRedirect from './pages/loginFailedRedirect';
+import AccountDeactivated from './pages/AccountDeactivated';
 import resetPassword from './pages/resetPassword';
 import { EurostatPortal } from './components/eurostat/EutostatPortal';
 import { BullWhipEffect } from './components/eurostat/BullWhipEffect';
@@ -189,6 +190,11 @@ const routes = [
         path: ROUTES.LOGIN_FAILED,
         exact: true,
         component: loginFailedRedirect
+    },
+    {
+        path: ROUTES.ACCOUNT_DEACTIVATED,
+        exact: true,
+        component: AccountDeactivated
     },
     {
         path: ROUTES.RESET_PASSWORD,

@@ -1,7 +1,9 @@
 //import { URL_GET_USER_PROFILE, URL_GET_USER_SETTINGS, URL_UPDATE_USER_SETTING } from 'constants/services';
 
-import { submitGetRequest, submitPutRequest } from './networkRequests';
+import { submitGetRequest, submitPostRequest, submitPutRequest } from './networkRequests';
 import {
+    URL_ANONYMIZE_USER,
+    URL_REQUEST_USER_DELETION,
     URL_DELETE_USER,
     URL_GET_ALL_ROLES,
     URL_GET_ALL_USERS,
@@ -123,4 +125,12 @@ export const addUserToProject = (projectUUID, userUUID) => {
         userUUID: userUUID
     };
     return submitPutRequest(URL_ADD_USER_TO_PROJECT, headers, data);
+};
+
+export const anonymizeOwnProfile = () => {
+    return submitPostRequest(URL_ANONYMIZE_USER, { 'Content-Type': 'application/json' }, {});
+};
+
+export const requestProfileDeletion = () => {
+    return submitPostRequest(URL_REQUEST_USER_DELETION, { 'Content-Type': 'application/json' }, {});
 };

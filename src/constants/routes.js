@@ -27,6 +27,7 @@ const routes = {
     EUROSTAT_BULLWHIP: '/eurostat/bullwhip',
     EMAIL_VERIFY: '/EmailVerify',
     LOGIN_FAILED: '/loginFailedRedirect',
+    ACCOUNT_DEACTIVATED: '/accountDeactivated',
     RESET_PASSWORD: '/resetPassword',
     ANNOTATOR: '/AnnotatorPage',
     PARTNERS: '/partners',

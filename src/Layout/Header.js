@@ -42,7 +42,7 @@ class Header extends Component {
 
     componentDidMount() {
         document.addEventListener('mousedown', this.handleClickOutside);
-        if (this.props.user === 0 || !this.props.user.displayName || !this.props.user.gravatarId) {
+        if (this.props.user === 0 || !this.props.user?.displayName || !this.props.user?.gravatarId) {
             this.props.firstLoad();
         }
     }
@@ -124,7 +124,7 @@ class Header extends Component {
                     <StyledRightSideDiv>
                         {this.props.user?.userId && <LinkedInConsentBanner userId={this.props.user.userId} />}
                         <ThemeToggle />
-                        {this.props.user.gravatarId ? (
+                        {this.props.user?.gravatarId ? (
                             <>
                                 <NotificationToggle user={this.props.user.userId} />
                                 <UserAvatar identifier={this.props.user.userId} className="rounded-circle" size={35} id="TooltipExample" />

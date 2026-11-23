@@ -1,7 +1,15 @@
 import nodemailer from 'nodemailer';
 import { MAIL } from '../config.js';
 
-const transport = nodemailer.createTransport({ host: MAIL.host, port: MAIL.port, secure: MAIL.secure });
+// nodemailer waits up to 2 minutes for an unreachable mail server; fail sooner so the request gets an answer
+const transport = nodemailer.createTransport({
+    host: MAIL.host,
+    port: MAIL.port,
+    secure: MAIL.secure,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000
+});
 
 /**
  * Sends an HTML e-mail. Never throws.
