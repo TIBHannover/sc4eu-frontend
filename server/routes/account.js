@@ -1,9 +1,11 @@
 // Local accounts: registration, e-mail login, e-mail verification, password reset,
 // and the "request project access" e-mail.
 import { Router } from 'express';
-import { PUBLIC_APP_URL } from '../config.js';
-import { requireLogin } from '../lib/auth.js';
+import { PUBLIC_APP_URL, TERMS_VERSION } from '../config.js';
+import { forgetActiveAccount, requireLogin } from '../lib/auth.js';
+import { isAccountDeactivated, sendAccountDeactivated } from '../lib/errors.js';
 import { sendMail } from '../lib/mailer.js';
+import { isTermsAccepted, loginOrTermsResponse, TERMS_NOT_ACCEPTED } from '../lib/terms.js';
 import {
     consumePasswordResetToken,
     signEmailVerifyToken,
@@ -29,16 +31,6 @@ const VERIFY_FAILED_MESSAGE =
 const appUrl = (page, params) =>
     `${PUBLIC_APP_URL}${page}?` + Object.entries(params).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&');
 
-/** POSTs JSON to the Flask backend; resolves to the parsed body, or undefined if unreachable / not JSON. */
-async function backendPost(path, json) {
-    try {
-        return (await callUpstreamJson('backend', { method: 'POST', path, json })).data;
-    } catch (error) {
-        console.error(`POST ${path}:`, error.message);
-        return undefined;
-    }
-}
-
 function sendVerificationMail({ userId, email, displayName, expiresIn }) {
     const link = `${PUBLIC_APP_URL}EmailVerify/${userId}/${signEmailVerifyToken(userId, expiresIn)}`;
     return sendMail({ to: email, subject: 'SC4EU Email Verification', html: emailVerificationHtml(link, displayName).body });
@@ -46,9 +38,20 @@ function sendVerificationMail({ userId, email, displayName, expiresIn }) {
 
 export const accountRouter = Router();
 
+// Registration with e-mail: the terms must be accepted explicitly (checkbox sent as acceptTerms=true)
 accountRouter.post('/users/register', async (req, res) => {
-    const { displayName, username, password } = req.body;
-    const user = await backendPost('/users/register/', { displayName, username, password, auth_type: 'AUTH_LOCAL', token: 'undefined' });
+    const { displayName, username, password, acceptTerms } = req.body;
+    if (!isTermsAccepted(acceptTerms)) {
+        return res.json({ error: TERMS_NOT_ACCEPTED });
+    }
+    const user = await backendPost('/users/register/', {
+        displayName,
+        username,
+        password,
+        auth_type: 'AUTH_LOCAL',
+        token: 'undefined',
+        terms_version: TERMS_VERSION
+    });
     if (!user) {
         return res.json({ error: 'Could not register user' });
     }
@@ -59,11 +62,15 @@ accountRouter.post('/users/register', async (req, res) => {
     return res.json(mailSent ? { jwt: signLoginToken(user), success: true, message: REGISTERED_MESSAGE } : { error: TRY_AGAIN });
 });
 
+// E-mail login. Users who have not accepted the current terms get { termsToken } instead of { jwt }.
 accountRouter.post('/auth/email', async (req, res) => {
     const { username, password } = req.body;
     const user = await backendPost('/users/login/', { username, password, auth_type: 'AUTH_LOCAL', token: 'undefined' });
     if (!user) {
         return res.json(NETWORK_ERROR);
+    }
+    if (isAccountDeactivated(user)) {
+        return sendAccountDeactivated(res);
     }
     if (user.is_email_valid === false) {
         // e-mail not verified yet: send a new verification link
@@ -72,7 +79,7 @@ accountRouter.post('/auth/email', async (req, res) => {
             return res.json({ error: TRY_AGAIN });
         }
     }
-    return res.json(user.success ? { jwt: signLoginToken(user) } : { error: user.error });
+    return res.json(user.success ? loginOrTermsResponse(user) : { error: user.error });
 });
 
 // Link from the verification e-mail
@@ -118,7 +125,10 @@ accountRouter.post('/user/setNewPassword', async (req, res) => {
     const { token, password } = req.body;
     const reset = verifyPasswordResetToken(token);
     if (!reset) {
-        return res.json({ success: false, message: 'The password reset link is invalid, expired or has already been used. Please request a new one.' });
+        return res.json({
+            success: false,
+            message: 'The password reset link is invalid, expired or has already been used. Please request a new one.'
+        });
     }
     const result = await backendPost('/users/set_new_password/', { user_id: reset.userId, password });
     if (!result) {

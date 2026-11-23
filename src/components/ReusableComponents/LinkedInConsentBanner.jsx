@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { Box, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, Tooltip, Typography, useTheme } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { reverse } from 'named-urls';
 import { getUserProfile } from '../../network/UserProfileCalls';
@@ -24,6 +24,7 @@ const isDismissed = userId => {
 const LinkedInConsentBanner = ({ userId }) => {
     const [consentMissing, setConsentMissing] = useState(false);
     const [dismissed, setDismissed] = useState(() => isDismissed(userId));
+    const theme = useTheme();
 
     const dismiss = () => {
         try {
@@ -67,7 +68,7 @@ const LinkedInConsentBanner = ({ userId }) => {
 
     return (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mt: 1.5, mr: 10 }}>
-            <Typography variant="body1" sx={{ textAlign: 'center' }}>
+            <Typography variant="body1" sx={{ textAlign: 'center', color: theme.palette.text.primary }}>
                 We plan a LinkedIn publication about this service; including your data is optional.{' '}
                 <Link to={reverse(ROUTES.USER_PROFILE, { userId })}>Review and grant consent in your profile</Link>
             </Typography>

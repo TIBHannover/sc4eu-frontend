@@ -1,4 +1,5 @@
 import LoggedIn from './pages/loggedIn';
+import AcceptTerms from './pages/AcceptTerms';
 import Home from '@instance/Home';
 import NotFound from './pages/NotFound';
 import PageA from './pages/PageA';
@@ -106,6 +107,12 @@ const routes = [
         path: ROUTES.LOGGED_IN,
         exact: true,
         component: LoggedIn
+    },
+
+    {
+        path: ROUTES.ACCEPT_TERMS,
+        exact: true,
+        component: AcceptTerms
     },
 
     {

@@ -11,6 +11,7 @@ const routes = {
     SERVICE_STATUS: '/servicesStatus',
     ADMIN_DASHBOARD: '/admin_Dashboard',
     LOGGED_IN: '/loggedIn',
+    ACCEPT_TERMS: '/acceptTerms',
     Documentation: '/Documentation',
     DATA_POLICY: '/data-policy',
     TERMS_OF_USE: '/terms-of-use',

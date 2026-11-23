@@ -29,8 +29,8 @@ import { withTheme } from '@emotion/react';
 import instance from '@instance/config';
 import { Typography } from '@mui/material';
 import ROUTES from 'constants/routes';
-import { Link as MaterialLink } from '@mui/material';
 import { history } from 'store';
+import TermsText from './TermsText';
 class LoginViaEmail extends Component {
     //prevent the submitEvent of the Form
 
@@ -67,7 +67,12 @@ class LoginViaEmail extends Component {
     handleRegister = async e => {
         if (this.isfieldValid()) {
             this.setState({ loading: false });
-            const registerToken = await regsiterViaEmail(this.state.displayName, this.state.email.toLowerCase(), this.state.password);
+            const registerToken = await regsiterViaEmail(
+                this.state.displayName,
+                this.state.email.toLowerCase(),
+                this.state.password,
+                this.state.legalInfoState
+            );
             if (registerToken.error) {
                 this.setState({
                     openPopUp: true,
@@ -87,13 +92,26 @@ class LoginViaEmail extends Component {
     };
     handleLogin = async e => {
         this.setState({ loading: false });
-        const token = await loginViaEmail(this.state.email.toLowerCase(), this.state.password);
+        let token;
+        try {
+            token = await loginViaEmail(this.state.email.toLowerCase(), this.state.password);
+        } catch {
+            // e.g. a deactivated account: the network layer already shows the "account deactivated" page
+            return false;
+        }
         if (token.error) {
             this.setState({
                 openPopUp: true,
                 popUpMessage: token.error,
                 image: error
             });
+        }
+        if (token?.termsToken) {
+            // the current terms are not accepted yet: no login until the user accepts them explicitly;
+            // redirectRoute stays in the store and is used after the acceptance
+            this.props.callback();
+            history.push(`${ROUTES.ACCEPT_TERMS}?token=${encodeURIComponent(token.termsToken)}`);
+            return true;
         }
         if (token?.jwt) {
             await this.props.updateCookies({ token: token.jwt });
@@ -174,21 +192,14 @@ class LoginViaEmail extends Component {
         this.props.callback();
     };
 
-    /** On the register view an OAuth provider creates an account, so the terms must be accepted first. */
-    handleOAuthClick = event => {
-        if (this.state.signupModal && !this.state.legalInfoState) {
-            event.preventDefault();
-            this.setState({ legalInfoNotAcceptedError: 'In order to use Vocabulary Service, you must agree to Terms and conditions.' });
-        }
-    };
-
+    // OAuth buttons are the same for sign-in and registration: a user without an account (or without
+    // the current terms accepted) is sent to the "acceptTerms" page by the server after the provider login.
     renderOAuthButtons = (theme, verb = 'Continue') => {
-        const disabled = this.state.signupModal && !this.state.legalInfoState;
         return (
             <div style={{ width: '90%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {this.renderOAuthButton(URL_LOGIN_VIA_LINKEDIN, linkedinLogo, `${verb} with LinkedIn`, theme, false, disabled)}
-                {this.renderOAuthButton(URL_LOGIN_VIA_GOOGLE, googleLogo, `${verb} with Google`, theme, false, disabled)}
-                {instance.features.sapLogin && this.renderOAuthButton(URL_LOGIN_VIA_SAP, sapLogo, `${verb} with SAP`, theme, false, disabled)}
+                {this.renderOAuthButton(URL_LOGIN_VIA_LINKEDIN, linkedinLogo, `${verb} with LinkedIn`, theme)}
+                {this.renderOAuthButton(URL_LOGIN_VIA_GOOGLE, googleLogo, `${verb} with Google`, theme)}
+                {instance.features.sapLogin && this.renderOAuthButton(URL_LOGIN_VIA_SAP, sapLogo, `${verb} with SAP`, theme)}
                 <button
                     type="button"
                     onClick={() => this.setState(prev => ({ showMoreOptions: !prev.showMoreOptions }))}
@@ -212,27 +223,23 @@ class LoginViaEmail extends Component {
                             theme.palette.mode === 'dark' ? githubWhite : githubBlack,
                             'GitHub',
                             theme,
-                            true,
-                            disabled
+                            true
                         )}
-                        {this.renderOAuthButton(URL_LOGIN_VIA_GITLAB, gitlab, 'GitLab', theme, true, disabled)}
+                        {this.renderOAuthButton(URL_LOGIN_VIA_GITLAB, gitlab, 'GitLab', theme, true)}
                     </div>
                 )}
             </div>
         );
     };
 
-    renderOAuthButton = (href, logo, label, theme, compact = false, disabled = false) => {
+    renderOAuthButton = (href, logo, label, theme, compact = false) => {
         return (
             <a
                 href={href}
                 target="_self"
                 rel="noreferrer"
                 title={label}
-                aria-disabled={disabled}
-                onClick={this.handleOAuthClick}
                 style={{
-                    opacity: disabled ? 0.5 : 1,
                     flex: compact ? 1 : 'none',
                     display: 'flex',
                     alignItems: 'center',
@@ -283,7 +290,7 @@ class LoginViaEmail extends Component {
                                 {this.state.signInModal && (
                                     <div style={{ margin: '20px 20px 30px 20px' }}>
                                         <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-                                            <h2 style={{ marginBottom: '20px' }}>Sign In</h2>
+                                            <h2 style={{ marginBottom: '20px', color: theme.palette.text.primary }}>Sign In</h2>
                                             <p className="mt-3" style={{ color: theme.palette.text.primary }}>
                                                 Don't have an account? &nbsp;
                                                 <Link to="" style={{ color: theme.palette.primary.main }} onClick={this.toggleSignupModel}>
@@ -382,7 +389,11 @@ class LoginViaEmail extends Component {
                                 {this.state.signupModal && (
                                     // sign up model start from here
                                     <Modal
-                                        style={{ maxWidth: '700px', width: '100%', fontFamily: fontStyled.fontFamily }}
+                                        style={{
+                                            maxWidth: '700px',
+                                            width: '100%',
+                                            fontFamily: fontStyled.fontFamily,
+                                        }}
                                         isOpen={this.state.signupModal}
                                         toggle={this.props.toggleAuthDialog}
                                         zIndex={AUTH_MODAL_Z_INDEX}
@@ -391,66 +402,16 @@ class LoginViaEmail extends Component {
                                         <ModalBody>
                                             <div className="container">
                                                 <Form onSubmit={this.handleSubmit}>
-                                                    <Typography variant="h6">Terms and Conditions</Typography>
-                                                    <Typography>
-                                                        I accept the{' '}
-                                                        <MaterialLink
-                                                            underline="hover"
-                                                            href={history.createHref({ pathname: ROUTES.TERMS_OF_USE })}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            sx={{ color: theme.palette.primary.main }}
-                                                        >
-                                                            Special Conditions VDST
-                                                        </MaterialLink>
-                                                        , and agree to the processing of my personal data provided here by Technische
-                                                        Informationsbibliothek (TIB). In accordance with the{' '}
-                                                        <MaterialLink
-                                                            underline="hover"
-                                                            href={history.createHref({ pathname: ROUTES.DATA_POLICY })}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            sx={{ color: theme.palette.primary.main }}
-                                                        >
-                                                            data protection declaration
-                                                        </MaterialLink>{' '}
-                                                        as well as the{' '}
-                                                        <MaterialLink
-                                                            underline="hover"
-                                                            // a static file from public/, not a router route: no history basename
-                                                            href={`${process.env.REACT_APP_PUBLIC_URL}VDST_Info_Sheet.pdf`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            sx={{ color: theme.palette.primary.main }}
-                                                        >
-                                                            info sheet data protection
-                                                        </MaterialLink>
-                                                        , the data is processed exclusively by TIB in order to provide services of our platform.{' '}
-                                                    </Typography>
-                                                    <FormGroup check className="mt-3">
-                                                        <Input
-                                                            id="legalInfoAccept"
-                                                            name="legalInfoAccept"
-                                                            type="checkbox"
-                                                            checked={this.state.legalInfoState}
-                                                            onChange={event =>
-                                                                this.setState({ legalInfoState: event.target.checked, legalInfoNotAcceptedError: '' })
-                                                            }
-                                                        />
-                                                        <Label check for="legalInfoAccept">
-                                                            I agree to the terms and conditions
-                                                        </Label>
-                                                        <div className="text-danger">{this.state.legalInfoNotAcceptedError}</div>
-                                                    </FormGroup>
-                                                    <Typography variant="h6" className="mt-4">
-                                                        Register with
+                                                    <Typography variant="h6">Register with</Typography>
+                                                    <Typography variant="body1">
+                                                        After signing in with the provider you will be asked to accept the terms and conditions.
                                                     </Typography>
                                                     <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
                                                         {this.renderOAuthButtons(theme, 'Register')}
                                                     </div>
-                                                    <div style={{ textAlign: 'center', margin: '20px 0', color: theme.palette.text.primary }}>
+                                                    <Typography variant="body1" style={{ textAlign: 'center', margin: '20px 0' }}>
                                                         OR register with e-mail
-                                                    </div>
+                                                    </Typography>
                                                     <FormGroup row>
                                                         <Label for="displayName" sm={2}>
                                                             Name
@@ -510,6 +471,25 @@ class LoginViaEmail extends Component {
                                                             />
                                                             <span className="text-danger">{this.state.confirmPasswordError}</span>
                                                         </Col>
+                                                    </FormGroup>
+                                                    <Typography variant="h6" className="mt-4">
+                                                        Terms and Conditions
+                                                    </Typography>
+                                                    <TermsText />
+                                                    <FormGroup check className="mt-3">
+                                                        <Input
+                                                            id="legalInfoAccept"
+                                                            name="legalInfoAccept"
+                                                            type="checkbox"
+                                                            checked={this.state.legalInfoState}
+                                                            onChange={event =>
+                                                                this.setState({ legalInfoState: event.target.checked, legalInfoNotAcceptedError: '' })
+                                                            }
+                                                        />
+                                                        <Label check for="legalInfoAccept">
+                                                            I agree to the terms and conditions
+                                                        </Label>
+                                                        <div className="text-danger">{this.state.legalInfoNotAcceptedError}</div>
                                                     </FormGroup>
                                                 </Form>
                                             </div>

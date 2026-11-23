@@ -3,6 +3,7 @@
 // identity and roles are enforced. Error bodies keep the existing format (HTTP 200 + JSON).
 import { callUpstreamJson } from './upstream.js';
 import { verifyLoginToken } from './tokens.js';
+import { isAccountDeactivated, sendAccountDeactivated } from './errors.js';
 
 export const ROLES = Object.freeze({
     SYSTEM_ADMIN: 'System Admin',
@@ -30,9 +31,34 @@ export async function fetchUserRole(userId) {
     return status === 200 && typeof data === 'string' ? data : null;
 }
 
-/** Login JWT required. Sets req.auth = { userId, bToken }. */
+// A login token stays valid for up to an hour, so every request also checks that the account is still active.
+// Active accounts are remembered for a minute to keep this to one backend call per user and minute.
+const ACTIVE_CHECK_MS = 60_000;
+const activeUntil = new Map(); // userId -> time until which the account counts as active
+
+async function isDeactivated({ userId, bToken }) {
+    if ((activeUntil.get(userId) ?? 0) > Date.now()) {
+        return false;
+    }
+    try {
+        const { data } = await callUpstreamJson('backend', { path: '/users/header/', query: { userId, token: bToken }, timeout: 5000 });
+        if (isAccountDeactivated(data)) {
+            activeUntil.delete(userId);
+            return true;
+        }
+        activeUntil.set(userId, Date.now() + ACTIVE_CHECK_MS);
+    } catch (error) {
+        console.error('Account check failed:', error.message); // backend unreachable: the request itself will fail
+    }
+    return false;
+}
+
+/** Call after deactivating an account, so that its token stops working at once instead of within a minute. */
+export const forgetActiveAccount = userId => activeUntil.delete(userId);
+
+/** Login JWT of an active account required. Sets req.auth = { userId, bToken }. */
 export function requireLogin({ denied = DENIED } = {}) {
-    return (req, res, next) => {
+    return async (req, res, next) => {
         const login = readLogin(req);
         if (login.status === 'missing') {
             return res.send(JSON.stringify(NO_TOKEN)); // same body/content type as before
@@ -41,6 +67,9 @@ export function requireLogin({ denied = DENIED } = {}) {
             return res.json(denied);
         }
         req.auth = { userId: login.userId, bToken: login.bToken };
+        if (await isDeactivated(req.auth)) {
+            return sendAccountDeactivated(res);
+        }
         return next();
     };
 }

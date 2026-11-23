@@ -8,6 +8,7 @@ import { eventsRouter } from './routes/events.js';
 import { initializePassport, oauthRouter } from './routes/oauth.js';
 import { ontologyRouter } from './routes/ontology.js';
 import { statusRouter } from './routes/status.js';
+import { termsRouter } from './routes/terms.js';
 
 const BUILD_DIR = path.join(import.meta.dirname, '..', 'build');
 
@@ -41,7 +42,7 @@ export function createApp() {
     app.use(initializePassport());
 
     const routes = Router();
-    routes.use(statusRouter, accountRouter, oauthRouter, ontologyRouter, eventsRouter);
+    routes.use(statusRouter, accountRouter, termsRouter, oauthRouter, ontologyRouter, eventsRouter);
     registerProxyRoutes(routes);
     // React app: static files, and index.html for all other paths (client-side routing)
     routes.use(express.static(BUILD_DIR));

@@ -9,7 +9,8 @@ const ALGORITHM = 'HS256';
 export const PURPOSE = Object.freeze({
     LOGIN: 'login',
     EMAIL_VERIFY: 'email-verify',
-    PASSWORD_RESET: 'password-reset'
+    PASSWORD_RESET: 'password-reset',
+    TERMS: 'terms'
 });
 
 const sign = (payload, expiresIn) => jwt.sign(payload, JWT_SECRET, { expiresIn, algorithm: ALGORITHM });
@@ -50,6 +51,18 @@ export const signEmailVerifyToken = (userId, expiresIn = '1h') => sign({ purpose
 
 /** True if the token was issued to verify exactly this user's e-mail address. */
 export const verifyEmailVerifyToken = (token, userId) => verify(token, PURPOSE.EMAIL_VERIFY)?.userId === userId;
+
+// ------------------------------------------------------------------ terms acceptance
+
+/**
+ * Issued instead of a login token while the user still has to accept the terms (`termsVersion`).
+ * It is never accepted as a login token. Payload is one of:
+ * - { action: 'register', authType, email, displayName }  new OAuth user, e-mail confirmed by the provider
+ * - { action: 'accept', userId, bToken }                   existing user who has not accepted this version
+ */
+export const signTermsToken = (payload, termsVersion) => sign({ ...payload, termsVersion, purpose: PURPOSE.TERMS }, '15m');
+
+export const verifyTermsToken = token => verify(token, PURPOSE.TERMS);
 
 // ------------------------------------------------------------------ password reset
 

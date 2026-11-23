@@ -1,5 +1,7 @@
 // OAuth login (GitHub, GitLab, Google, SAP, LinkedIn).
-// After the provider callback the user is redirected to the SPA page "loggedIn" with a login JWT.
+// After the provider callback the user is redirected to the SPA page "loggedIn" with a login JWT,
+// or to "acceptTerms" with a terms token if the user has no account yet or has not accepted the
+// current terms: an OAuth login never creates an account on its own (see lib/terms.js).
 // No server-side session is needed: the JWT is the only login state.
 import { Router } from 'express';
 import passport from 'passport';
@@ -8,8 +10,9 @@ import { Strategy as GitLabStrategy } from 'passport-gitlab2';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import OAuth2Strategy from 'passport-oauth2';
 import { PUBLIC_PATH, CALLBACK_URL, REDIRECT_URL } from '../config.js';
-import { signLoginToken } from '../lib/tokens.js';
+import { loginOrTermsResponse, registerTermsResponse } from '../lib/terms.js';
 import { callUpstreamJson } from '../lib/upstream.js';
+import { isAccountDeactivated } from '../lib/errors.js';
 
 const env = process.env;
 const callbackUrl = provider => `${CALLBACK_URL}${PUBLIC_PATH}/oauth/${provider}/callback`;
@@ -25,7 +28,7 @@ async function fetchProviderJson(url, { method = 'GET', headers = {}, body } = {
 
 /**
  * Each provider lists the environment variables it needs (`requiredEnv`) and maps its profile
- * to { displayName, email }. The user is then found or created in the backend by e-mail.
+ * to { displayName, email }. The user is then looked up in the backend by e-mail.
  */
 const PROVIDERS = {
     github: {
@@ -107,17 +110,33 @@ const PROVIDERS = {
     }
 };
 
-/** Finds or creates the user in the backend; resolves to { user_id, bToken, ... }. */
-async function findOrCreateUser({ displayName, email }, provider) {
+/**
+ * Looks the user up in the backend (never creates one).
+ * @returns {Promise<{jwt: string} | {termsToken: string} | {deactivated: true}>}
+ */
+async function loginUser({ displayName, email }, provider) {
+    if (!email) {
+        throw new Error('The provider did not return an e-mail address');
+    }
+    const authType = `AUTH_${provider.toUpperCase()}`;
     const { status, data } = await callUpstreamJson('backend', {
         method: 'POST',
         path: '/users/login/',
-        json: { displayName, email, auth_type: `AUTH_${provider.toUpperCase()}`, token: 'undefined' }
+        json: { displayName, email, auth_type: authType, token: 'undefined' }
     });
+    if (isAccountDeactivated(data)) {
+        return { deactivated: true };
+    }
     if (status !== 200 || !data) {
         throw new Error(`Backend login failed (HTTP ${status})`);
     }
-    return data;
+    if (data.registered === false) {
+        return registerTermsResponse({ authType, email, displayName });
+    }
+    if (!data.success) {
+        throw new Error(`Backend login failed: ${data.error ?? 'unknown error'}`);
+    }
+    return loginOrTermsResponse(data);
 }
 
 const isConfigured = ({ requiredEnv }) => requiredEnv.every(variable => Boolean(env[variable]));
@@ -128,8 +147,7 @@ export const getOAuthProviderStatus = () => Object.fromEntries(Object.entries(PR
 function registerStrategy(name, { Strategy, options, profile }) {
     const verify = async (accessToken, _refreshToken, providerProfile, done) => {
         try {
-            const user = await findOrCreateUser(await profile(accessToken, providerProfile), name);
-            done(null, { jwt: signLoginToken(user) });
+            done(null, await loginUser(await profile(accessToken, providerProfile), name));
         } catch (error) {
             console.error(`OAuth login with ${name} failed:`, error.message);
             done(error);
@@ -151,7 +169,14 @@ for (const [name, provider] of Object.entries(PROVIDERS)) {
     oauthRouter.get(
         `/oauth/${name}/callback`,
         passport.authenticate(name, { session: false, failureRedirect: appPage('LoginFailedRedirect') }),
-        (req, res) => res.redirect(`${appPage('loggedIn')}?success=true&token=${encodeURIComponent(req.user.jwt)}`)
+        (req, res) => {
+            if (req.user.deactivated) {
+                return res.redirect(appPage('accountDeactivated'));
+            }
+            return req.user.termsToken
+                ? res.redirect(`${appPage('acceptTerms')}?token=${encodeURIComponent(req.user.termsToken)}`)
+                : res.redirect(`${appPage('loggedIn')}?success=true&token=${encodeURIComponent(req.user.jwt)}`);
+        }
     );
 }
 

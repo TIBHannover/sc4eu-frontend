@@ -67,3 +67,13 @@ export async function callUpstreamJson(target, options) {
     }
     return { ...response, data };
 }
+
+/** POSTs JSON to the Flask backend; resolves to the parsed body, or undefined if unreachable / not JSON. */
+export async function backendPost(path, json) {
+    try {
+        return (await callUpstreamJson('backend', { method: 'POST', path, json })).data;
+    } catch (error) {
+        console.error(`POST ${path}:`, error.message);
+        return undefined;
+    }
+}

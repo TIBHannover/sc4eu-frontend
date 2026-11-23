@@ -4,7 +4,9 @@ import {
     URL_LOGIN_VIA_EMAIL,
     URL_REGISTER_VIA_EMAIL,
     URL_ADMIN_DASHBOARD,
-    URL_SET_NEW_PASSWORD
+    URL_SET_NEW_PASSWORD,
+    URL_TERMS_ACCEPT,
+    URL_TERMS_PENDING
 } from '../constants/services';
 
 import { plainGetRequest, submitGetRequest, submitPostRequest } from './networkRequests';
@@ -36,7 +38,8 @@ export const loginViaEmail = (email, password) => {
     return submitPostRequest(URL_LOGIN_VIA_EMAIL, headers, formBody, false, false);
 };
 
-export const regsiterViaEmail = (displayName, email, password) => {
+/** @param {boolean} acceptTerms explicit acceptance of the terms and conditions (checkbox) */
+export const regsiterViaEmail = (displayName, email, password, acceptTerms) => {
     // we use parameters from env.
     const headers = {
         'Content-Type': 'application/x-www-form-urlencoded'
@@ -45,7 +48,8 @@ export const regsiterViaEmail = (displayName, email, password) => {
     const data = {
         displayName,
         username: email,
-        password
+        password,
+        acceptTerms: acceptTerms === true
     };
 
     const formBody = Object.keys(data)
@@ -54,6 +58,13 @@ export const regsiterViaEmail = (displayName, email, password) => {
 
     return submitPostRequest(URL_REGISTER_VIA_EMAIL, headers, formBody, false, false);
 };
+
+/** What the terms token from the sign-in stands for: { action: 'register', provider, email, displayName } | { action: 'accept' } | { error } */
+export const getPendingTerms = token => submitPostRequest(URL_TERMS_PENDING, { 'Content-Type': 'application/json' }, { token }, true, false);
+
+/** Accepts the terms for the terms token; resolves to { jwt } (login token) or { error }. */
+export const acceptTerms = (token, accept) =>
+    submitPostRequest(URL_TERMS_ACCEPT, { 'Content-Type': 'application/json' }, { token, accept: accept === true }, true, false);
 
 export const forgotPassword = email_address => {
     // we use parameters from env.

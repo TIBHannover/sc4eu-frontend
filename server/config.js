@@ -24,6 +24,12 @@ export const JWT_SECRET = env.JWT_SECRET;
 /** Name of the portal in e-mails sent by the server, e.g. "VDST". */
 export const PORTAL_NAME = env.PORTAL_NAME || 'SC4EU';
 
+/**
+ * Version of the terms and conditions shown in the app. Users must explicitly accept exactly this version:
+ * when registering, and at their next login after it changed. Change it whenever the terms text changes.
+ */
+export const TERMS_VERSION = '1';
+
 /** Upstream services the proxy may talk to. */
 export const UPSTREAMS = {
     backend: env.BACKEND_SERVER_URL,

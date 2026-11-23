@@ -61,7 +61,7 @@ const SideBar = ({ isOpen, onNavigate, user }) => {
     const cookieMentionedCommentsCount = Number(Cookies.get('mentionedCommentsCount') || 0);
     const { data: fetchedDiscussion = [] } = useGetDiscussion({ enabled: user !== 0 });
     let allTermsDiscussion = fetchedDiscussion || [];
-    const mentionedCommentsLength = getMentionedCommentsLength(allTermsDiscussion, user.displayName);
+    const mentionedCommentsLength = getMentionedCommentsLength(allTermsDiscussion, user?.displayName);
 
     const selectedProject = useSelector(state => state.ResourceRelationModelReducer.project);
     const selectedOntology = useSelector(state => state.ResourceRelationModelReducer.ontology);
@@ -323,7 +323,7 @@ const SideBar = ({ isOpen, onNavigate, user }) => {
                                 <StyledBadge
                                     style={{ marginLeft: 10, marginBottom: 20 }}
                                     badgeContent={mentionedCommentsLength - cookieMentionedCommentsCount}
-                                    invisible={user.displayName === undefined || mentionedCommentsLength - cookieMentionedCommentsCount < 0}
+                                    invisible={user?.displayName === undefined || mentionedCommentsLength - cookieMentionedCommentsCount < 0}
                                     customVariant="orange"
                                 />
                             </Tooltip>
