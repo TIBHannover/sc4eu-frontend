@@ -2,7 +2,20 @@ import React, { Component } from 'react';
 import visualisation from '../assets/images/visulization.png';
 import IntroductoryPopUp from '../components/IntroductoryPopUp';
 import Logo from '../assets/images/logo.png';
-import { StyledHomeRootDiv, StyledHomeHeadingDiv, StyledHeading, StyledHomeLogo, StyledHomeBody, StyledHomeBodyDiv, StyledBodyLogo, StyledBodyLinkBiger, StyledBodyTextBigger, StyledDivPopUp } from 'styledComponents/styledComponents';
+import {
+    StyledHomeRootDiv,
+    StyledHomeHeadingDiv,
+    StyledHeading,
+    StyledHomeLogo,
+    StyledHomeBody,
+    StyledHomeBodyDiv,
+    StyledBodyLogo,
+    StyledBodyLinkBiger,
+    StyledBodyTextBigger,
+    StyledDivPopUp,
+} from 'styledComponents/styledComponents';
+import { Typography } from '@mui/material';
+
 const digitalReferenceURL = process.env.REACT_APP_DIGITAL_REFERENCE_ONTOLOGY_URL;
 
 const DigitalReferenceTxt = (
@@ -52,6 +65,10 @@ export default class Home extends Component {
                                 Digital Reference Ontology
                             </StyledBodyLinkBiger>
                             <StyledBodyTextBigger>{DigitalReferenceTxt}</StyledBodyTextBigger>
+                            <Typography variant='h6'>
+                                This is a Minimal Viable Product of the SC4EU project.
+                                <br /> (meant only for project members).
+                            </Typography>
                         </StyledHomeBodyDiv>
                         <div
                             style={{
