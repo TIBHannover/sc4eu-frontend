@@ -129,13 +129,7 @@ class TermsOfUse extends Component {
                                     <StyledImprintText>Registration is needed to create and modify content.</StyledImprintText>
                                 </li>
                                 <li>
-                                    <StyledImprintText>
-                                        The source code is made available under the{' '}
-                                        <Link underline="hover" component={RouterLink} to={ROUTES.LICENSE} sx={{ color: theme.palette.primary.main }}>
-                                            MIT License
-                                        </Link>
-                                        .
-                                    </StyledImprintText>
+                                    <StyledImprintText>The source code is made available under the MIT License.</StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>

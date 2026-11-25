@@ -29,7 +29,6 @@ import AnnotatorPage from './pages/AnnotatorPage';
 import { MpcSurvey } from 'components/mpc-visualisation/MpcSurvey';
 import TermsOfUse from 'pages/TermsOfUse';
 import Accessibility from 'pages/Accessibility';
-import License from 'pages/License';
 
 const routes = [
     {
@@ -150,11 +149,6 @@ const routes = [
         path: ROUTES.TERMS_OF_USE,
         exact: true,
         component: TermsOfUse
-    },
-    {
-        path: ROUTES.LICENSE,
-        exact: true,
-        component: License
     },
     {
         path: ROUTES.PARTNERS,

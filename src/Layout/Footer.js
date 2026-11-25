@@ -32,9 +32,6 @@ class Footer extends Component {
                     <Link underline="hover" component={RouterLink} to={ROUTES.TERMS_OF_USE} sx={{ color: theme.palette.text.primary, fontSize: '1.15rem' }}>
                         Terms of Use
                     </Link>
-                    <Link underline="hover" component={RouterLink} to={ROUTES.LICENSE} sx={{ color: theme.palette.text.primary, fontSize: '1.15rem' }}>
-                        License
-                    </Link>
                     <Link underline="hover" component={RouterLink} to={ROUTES.DATA_POLICY} sx={{ color: theme.palette.text.primary, fontSize: '1.15rem' }}>
                         Data Policy
                     </Link>
