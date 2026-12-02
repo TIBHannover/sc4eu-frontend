@@ -1,7 +1,51 @@
 import React, { Component } from 'react';
+import PropTypes from 'prop-types';
 import { withTheme } from '@emotion/react';
+import { Box, Button, Typography } from '@mui/material';
 import { StyledDataProtectionDiv, StyledDataProtectionText } from 'styledComponents/styledComponents';
+import { onMatomoOptOutState, setMatomoOptOut } from 'utils/matomo';
+
 class DataPolicy extends Component {
+    state = {
+        // null until the Matomo tracker has loaded (it never loads if a blocker stops it)
+        matomoOptedOut: null
+    };
+
+    componentDidMount() {
+        this.mounted = true;
+        onMatomoOptOutState(optedOut => {
+            if (this.mounted) this.setState({ matomoOptedOut: optedOut });
+        });
+    }
+
+    componentWillUnmount() {
+        this.mounted = false;
+    }
+
+    toggleMatomoOptOut = () => {
+        const optOut = !this.state.matomoOptedOut;
+        setMatomoOptOut(optOut);
+        this.setState({ matomoOptedOut: optOut });
+    };
+
+    renderMatomoOptOut() {
+        const { theme } = this.props;
+        const { matomoOptedOut } = this.state;
+        if (matomoOptedOut === null) return null;
+        return (
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 1, mb: 3 }}>
+                <Button variant={matomoOptedOut ? 'outlined' : 'contained'} color="secondary" onClick={this.toggleMatomoOptOut}>
+                    {matomoOptedOut ? 'Allow Matomo statistics again' : 'Opt out of Matomo statistics'}
+                </Button>
+                <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                    {matomoOptedOut
+                        ? 'You are opted out: your visits are not recorded in this browser.'
+                        : 'Your visits are currently included in the Matomo statistics.'}
+                </Typography>
+            </Box>
+        );
+    }
+
     render() {
         const { theme } = this.props;
         return (
@@ -158,6 +202,7 @@ class DataPolicy extends Component {
                     below: an opt-out cookie is placed in your browser, which prevents Matomo from storing usage data. When cookies are deleted, the
                     opt-out cookie is also deleted and the opt-out must be declared again on your next visit.
                 </StyledDataProtectionText>
+                {this.renderMatomoOptOut()}
                 <h5 style={{ color: theme.palette.text.secondary, fontWeight: 'bold' }}>Routine deletion and blocking of personal data</h5>
                 <StyledDataProtectionText>
                     The TIB processes and stores the data subject’s personal data only for the period necessary to achieve the purpose of such storage
@@ -178,5 +223,9 @@ class DataPolicy extends Component {
         );
     }
 }
+
+DataPolicy.propTypes = {
+    theme: PropTypes.object.isRequired
+};
 
 export default withTheme(DataPolicy);

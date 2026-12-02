@@ -64,10 +64,8 @@ export const doesUserExist = email => {
 
 export const updateUserSettings = payload => {
     // we a put request on the backend
-    // only the provided fields are updated (display name and/or LinkedIn publication consent)
     const data = {
-        username: payload.name,
-        linkedin_publication_consent: payload.linkedinPublicationConsent
+        username: payload.name
     };
 
     const headers = { 'Content-Type': 'application/json' };

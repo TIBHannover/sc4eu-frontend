@@ -14,7 +14,6 @@ import SignInModal from '../components/Signin/SignInModal';
 import { SettingsOutlined, LogoutOutlined, AccountCircleOutlined, DashboardCustomizeOutlined } from '@mui/icons-material';
 import { NotificationToggle } from '../components/ReusableComponents/NotificationToggle';
 import { NotificationManager } from '../utils/NotificationManager';
-import LinkedInConsentBanner from '../components/ReusableComponents/LinkedInConsentBanner';
 import { ThemeToggle } from 'components/ReusableComponents/ThemeToggle';
 import {
     StyledHeaderRootDiv,
@@ -122,7 +121,6 @@ class Header extends Component {
                 {this.props.user?.userId && <NotificationManager user={this.props.user.userId} />}
                 <StyledHeaderDiv>
                     <StyledRightSideDiv>
-                        {this.props.user?.userId && <LinkedInConsentBanner userId={this.props.user.userId} />}
                         <ThemeToggle />
                         {this.props.user?.gravatarId ? (
                             <>
