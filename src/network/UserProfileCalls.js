@@ -18,7 +18,8 @@ import {
     URL_UNREGISTER_USER_FROM_PROJECT,
     URL_CHECK_USER_EXIST_BY_EMAIL,
     URL_ADD_USER_TO_PROJECT,
-    URL_GET_ALL_SYSTEM_ADMIN
+    URL_GET_ALL_SYSTEM_ADMIN,
+    URL_UPDATE_USER_PASSWORD
 } from '../constants/services';
 
 export const getUserProfile = payload => {
@@ -85,6 +86,12 @@ export const updateUserRole = payload => {
         'Access-Control-Allow-Origin': `${process.env.REACT_APP_EXPRESS_BACKEND_URL}`
     };
     return submitPutRequest(URL_UPDATE_USER_ROLE, headers, data);
+};
+
+/** Resolves to { success: true, message }; a refused change (HTTP 4xx/5xx) rejects with { success: false, reason }. */
+export const updateUserPassword = (currentPassword, newPassword) => {
+    const headers = { 'Content-Type': 'application/json' };
+    return submitPutRequest(URL_UPDATE_USER_PASSWORD, headers, { currentPassword, newPassword });
 };
 
 export const getAllUsers = () => {

@@ -40,6 +40,7 @@ export const URL_GET_USER_PROFILE = `${process.env.REACT_APP_EXPRESS_BACKEND_URL
 export const URL_GET_USER_SETTINGS = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/settings`;
 export const URL_UPDATE_USER_SETTING = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/updateSettings`;
 export const URL_UPDATE_USER_ROLE = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/updateUserRole`;
+export const URL_UPDATE_USER_PASSWORD = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/updateUserPassword`;
 export const URL_ANONYMIZE_USER = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/anonymize`;
 export const URL_REQUEST_USER_DELETION = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/requestDeletion`;
 export const URL_DELETE_USER = `${process.env.REACT_APP_EXPRESS_BACKEND_URL}user/deleteUser`;

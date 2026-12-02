@@ -13,6 +13,7 @@
 //   auth            'public' | 'login' | [roles] | { selfOr: [roles] }   (see lib/auth.js)
 //   response        'json' (default) | 'envelope' ({ statusCode, body: <raw text> }) | 'text' (raw text as JSON string)
 //                   | { pick: [fields] }
+//   passStatus      true: answer with the upstream HTTP status instead of 200 (unreachable upstream and denied access stay 200)
 //   errors          bodies sent with HTTP 200 (existing API contract), merged over DEFAULT_ERRORS:
 //                     upstream: unreachable/timeout/empty body   parse: body is not JSON
 //                     denied: bad token or missing role          empty: upstream returned null/false
@@ -48,6 +49,21 @@ export const proxyRoutes = [
         method: 'PUT', path: '/user/updateSettings', target: 'backend', to: '/users/viewProfile/', upstreamMethod: 'POST',
         identity: 'userId+token', body: req => ({ username: req.body.username, linkedin_publication_consent: req.body.linkedin_publication_consent }), auth: 'login', response: 'envelope',
         errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Could not update ' }, empty: { error: 'error while updating user settings' } }
+    },
+    {
+        method: 'PUT',
+        path: '/user/updateUserPassword',
+        target: 'backend',
+        to: '/users/updatePassword/',
+        upstreamMethod: 'POST',
+        identity: 'userId+token',
+        passStatus: true,
+        body: req => ({
+            currentPassword: req.body.currentPassword,
+            newPassword: req.body.newPassword
+        }),
+        auth: 'login',
+        errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Could not update password' }, empty: { error: 'error while updating password' } }
     },
     {
         // profile of any user; the backend adds private fields only if the token belongs to that user

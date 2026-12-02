@@ -7,6 +7,8 @@ import { updateUserSettings } from '../network/UserProfileCalls';
 import { redux_updateUserSettings } from '../redux/actions/auth';
 import { withTheme } from '@emotion/react';
 import UserAvatar from './ReusableComponents/UserAvatar';
+import ChangePasswordSection from './ChangePasswordSection';
+
 class UserViewDetails extends Component {
     constructor(props) {
         super(props);
@@ -85,7 +87,12 @@ class UserViewDetails extends Component {
 
     createTable = user => {
         const editableUserName = this.createEditableEntryFor('Display Name', 'name', user);
-        return <div>{editableUserName}</div>;
+
+        return (
+            <div>
+                <ChangePasswordSection />
+            </div>
+        );
     };
 
     render() {

@@ -58,7 +58,9 @@ function proxyHandler(route) {
             console.error(`${route.method} ${route.path} -> ${route.target}:`, error.message);
             return res.json(errors.upstream);
         }
-        return res.json(shapeResponse(route, upstream, errors));
+        const body = shapeResponse(route, upstream, errors);
+        const status = route.passStatus ? upstream.status : 200;
+        return res.status(status).json(body);
     };
 }
 
