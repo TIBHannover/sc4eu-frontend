@@ -1,43 +1,43 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
+import AddReactionOutlinedIcon from '@mui/icons-material/AddReactionOutlined';
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import ThumbDownOutlined from '@mui/icons-material/ThumbDownOutlined';
+import ThumbUpOutlined from '@mui/icons-material/ThumbUpOutlined';
 import {
+    alpha,
     Box,
-    ListItem,
-    ListItemAvatar,
-    Paper,
-    Collapse,
     Button,
-    Typography,
+    Collapse,
     IconButton,
     List,
-    MenuList,
+    ListItem,
+    ListItemAvatar,
     MenuItem,
-    Tooltip,
+    MenuList,
+    Paper,
     Popper,
-    useTheme,
-    alpha
+    Tooltip,
+    Typography,
+    useMediaQuery,
+    useTheme
 } from '@mui/material';
-import { getAllUsers } from '../../../network/UserProfileCalls';
-import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
-import ThumbUpOutlined from '@mui/icons-material/ThumbUpOutlined';
-import ThumbDownOutlined from '@mui/icons-material/ThumbDownOutlined';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import AddReactionOutlinedIcon from '@mui/icons-material/AddReactionOutlined';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
-import { commitDiscussionOnly, trackDiscussionWrite } from '../utils/CommitChanges';
 import { useQueryClient } from '@tanstack/react-query';
+import PropTypes from 'prop-types';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { connect } from 'react-redux';
 import { usePushNotifications } from '../../../hooks/usePushNotifications';
+import { getAllUsers } from '../../../network/UserProfileCalls';
 import { SMALL_SCREEN_WIDTH } from '../../../styledComponents/styledComponents';
-import { useMediaQuery } from '@material-ui/core';
-import { COMMENT_EMOJI_SET } from '../utils/Discussions';
-import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
-import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import UserAvatar from '../../ReusableComponents/UserAvatar';
-import CommentEditor, { CommentContent, getShortcutFormat } from './CommentEditor';
 import { applyCommentFormat } from '../utils/CommentMarkdown';
-import { serializeMentions, getUserName } from '../utils/CommentMentions';
+import { getUserName, serializeMentions } from '../utils/CommentMentions';
+import { commitDiscussionOnly, trackDiscussionWrite } from '../utils/CommitChanges';
+import { COMMENT_EMOJI_SET } from '../utils/Discussions';
+import CommentEditor, { CommentContent, getShortcutFormat } from './CommentEditor';
 
 const INDENT_PX = 14;
 

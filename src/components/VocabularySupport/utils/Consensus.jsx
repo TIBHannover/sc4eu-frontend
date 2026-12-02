@@ -1,9 +1,8 @@
-import React from 'react';
-import PropTypes from 'prop-types';
-import { useMediaQuery } from '@material-ui/core';
-import { Box, LinearProgress, Tooltip, Typography, useTheme } from '@mui/material';
 import CelebrationOutlinedIcon from '@mui/icons-material/CelebrationOutlined';
 import LocalFireDepartmentOutlinedIcon from '@mui/icons-material/LocalFireDepartmentOutlined';
+import { Box, LinearProgress, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import PropTypes from 'prop-types';
+import React from 'react';
 import { SMALL_SCREEN_WIDTH } from '../../../styledComponents/styledComponents';
 
 const THRESHOLD_COUNT = 4;

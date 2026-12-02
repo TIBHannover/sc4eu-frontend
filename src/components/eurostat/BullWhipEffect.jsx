@@ -1,9 +1,8 @@
+import { Autocomplete, Button, Grid, Link, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import React, { useEffect, useRef, useState } from 'react';
-import { Autocomplete, Button, Grid, Link, TextField, Typography, useTheme } from '@mui/material';
+import { SMALL_SCREEN_WIDTH } from '../../styledComponents/styledComponents';
 import { MyApexChart } from './ApexChart';
 import { EurostatGeoEntities } from './static/EurostatGeoEntities';
-import { SMALL_SCREEN_WIDTH } from '../../styledComponents/styledComponents';
-import { useMediaQuery } from '@material-ui/core';
 
 const indicators = [
     {

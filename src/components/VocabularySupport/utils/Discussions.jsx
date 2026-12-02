@@ -1,29 +1,30 @@
-import List from '@mui/material/List';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import SearchIcon from '@mui/icons-material/Search';
 import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
     Box,
     Grid,
+    IconButton,
     InputAdornment,
     ListItem,
     ListItemAvatar,
     ListItemText,
-    MenuItem,
     Menu,
+    MenuItem,
     TextField,
     Tooltip,
+    Typography,
     useTheme
 } from '@mui/material';
-import { IconButton, Typography } from '@material-ui/core';
-import React, { useState } from 'react';
 import Divider from '@mui/material/Divider';
-import UserAvatar from '../../ReusableComponents/UserAvatar';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import DatePicker from 'react-datepicker';
+import List from '@mui/material/List';
 import PropTypes from 'prop-types';
-import SearchIcon from '@mui/icons-material/Search';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import React, { useState } from 'react';
+import DatePicker from 'react-datepicker';
+import UserAvatar from '../../ReusableComponents/UserAvatar';
 import { deserializeMentions, getCommentAuthorName } from './CommentMentions';
 
 const menuFilterTypes = {
@@ -79,9 +80,7 @@ export const hasPendingMentionReply = (discussion, mentionedUser) => {
     }
 
     const lastMentionTimestamp = Math.max(...mentionTimestamps);
-    const hasRepliedSinceMention = discussion.comments.some(
-        comment => isAuthoredBy(comment) && toTimestamp(comment) > lastMentionTimestamp
-    );
+    const hasRepliedSinceMention = discussion.comments.some(comment => isAuthoredBy(comment) && toTimestamp(comment) > lastMentionTimestamp);
 
     return !hasRepliedSinceMention;
 };
@@ -156,10 +155,18 @@ export const RenderGroupedMentions = ({ groupedMentioned, onNavigateToTerm, user
                     let filteredComments;
                     switch (filterType) {
                         case 'author':
-                            filteredComments = group.comments.filter(comment => authorName(comment).toLowerCase().includes(filterText.toLowerCase()));
+                            filteredComments = group.comments.filter(comment =>
+                                authorName(comment)
+                                    .toLowerCase()
+                                    .includes(filterText.toLowerCase())
+                            );
                             break;
                         case 'comment':
-                            filteredComments = group.comments.filter(comment => contentText(comment).toLowerCase().includes(filterText.toLowerCase()));
+                            filteredComments = group.comments.filter(comment =>
+                                contentText(comment)
+                                    .toLowerCase()
+                                    .includes(filterText.toLowerCase())
+                            );
                             break;
                         case 'term':
                             isGroupMatch = group.label?.toLowerCase().includes(filterText.toLowerCase());

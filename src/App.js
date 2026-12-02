@@ -1,18 +1,17 @@
-import React, { Component, Suspense } from 'react';
-import { Switch } from 'react-router-dom';
-import { renderRoutes } from 'react-router-config';
-import routes from './routes.config';
-import { ConnectedRouter } from 'connected-react-router';
-import PropTypes from 'prop-types';
-import { withCookies } from 'react-cookie';
+import { Experimental_CssVarsProvider } from '@mui/material/styles';
 import { detect } from 'detect-browser';
-import { Alert } from 'reactstrap';
 import DefaultLayout from 'Layout/DefaultLayout';
+import PropTypes from 'prop-types';
+import React, { Component, Suspense } from 'react';
+import { withCookies } from 'react-cookie';
+import { renderRoutes } from 'react-router-config';
+import { Router, Switch } from 'react-router-dom';
+import { Alert } from 'reactstrap';
+import theme from 'styledComponents/theme';
+import { VocabularySurveyBanner } from 'VocabularySurveyBanner';
 import './assets/scss/CustomBootstrap.scss';
 import { InstallBanner } from './InstallBanner';
-import { VocabularySurveyBanner } from 'VocabularySurveyBanner';
-import { Experimental_CssVarsProvider } from '@mui/material/styles';
-import theme from 'styledComponents/theme';
+import routes from './routes.config';
 
 class App extends Component {
     constructor(props) {
@@ -32,7 +31,7 @@ class App extends Component {
     render() {
 
         return (
-            <ConnectedRouter history={this.props.history}>
+            <Router history={this.props.history}>
                 <Experimental_CssVarsProvider theme={theme} defaultMode="system">
                     {/*<ScrollToTop>*/}
                     <DefaultLayout>
@@ -50,7 +49,7 @@ class App extends Component {
                         </Suspense>
                     </DefaultLayout>
                 </Experimental_CssVarsProvider>
-            </ConnectedRouter>
+            </Router>
         );
     }
 }

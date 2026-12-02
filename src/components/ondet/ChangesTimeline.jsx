@@ -6,31 +6,31 @@ import {
     TimelineItem,
     TimelineOppositeContent,
     TimelineSeparator
-} from '@material-ui/lab';
+} from '@mui/lab';
 import {
+    Box,
     CircularProgress,
     Dialog,
     DialogContent,
     DialogTitle,
-    Grid,
-    Link,
-    Paper,
-    Typography,
     FormControl,
+    Grid,
     InputLabel,
-    Select,
+    Link,
     MenuItem,
-    Box,
+    Paper,
+    Select,
     styled,
+    Typography,
+    useMediaQuery,
     useTheme
 } from '@mui/material';
-import { React, useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
-import { marked } from 'marked';
 import * as Diff2Html from 'diff2html';
 import 'diff2html/bundles/css/diff2html.min.css';
+import { marked } from 'marked';
+import PropTypes from 'prop-types';
+import { React, useEffect, useState } from 'react';
 import { LARGE_SCREEN_SIZE } from '../../styledComponents/styledComponents';
-import { useMediaQuery } from '@material-ui/core';
 
 const MARKDOWN_FILE_START_REGEX = /# Ontology comparison\n\n## Left\n- Ontology IRI: .+\n- Version IRI: .+\n- Loaded from: .+\n\n## Right\n- Ontology IRI: .+\n- Version IRI: .+\n- Loaded from: .+\n\n/;
 

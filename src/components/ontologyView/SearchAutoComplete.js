@@ -1,7 +1,6 @@
-import React, { Component } from 'react';
-import TextField from '@material-ui/core/TextField';
-import Autocomplete, { createFilterOptions } from '@material-ui/core/Autocomplete';
+import { TextField, Autocomplete, createFilterOptions } from '@mui/material';
 import PropTypes from 'prop-types';
+import React, { Component } from 'react';
 import { connect } from 'react-redux';
 
 const filter = createFilterOptions();

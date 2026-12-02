@@ -12,7 +12,8 @@ import {
     Switch,
     ButtonGroup,
     Link,
-    useTheme
+    useTheme,
+    useMediaQuery
 } from '@mui/material';
 import Select from 'react-select';
 import * as XLSX from 'xlsx';
@@ -36,7 +37,6 @@ import {
     lightSelectStyles
 } from './styles';
 import { SMALL_SCREEN_WIDTH } from '../../styledComponents/styledComponents';
-import { useMediaQuery } from '@material-ui/core';
 
 export const Annotator = () => {
     const [inputText, setInputText] = useState('');

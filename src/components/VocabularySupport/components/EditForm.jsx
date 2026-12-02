@@ -1,7 +1,7 @@
-import { Box, Typography, TextField, Button } from '@material-ui/core';
-import StatusDropdown from './StatusDropdown';
+import { Box, Button, TextField, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import CommentsSection from './CommentsSection';
+import StatusDropdown from './StatusDropdown';
 
 const EditForm = ({ term, setEditMode, handleSave, handleInputChange }) => {
     return (

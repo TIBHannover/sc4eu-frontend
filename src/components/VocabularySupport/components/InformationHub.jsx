@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useMediaQuery } from '@material-ui/core';
+import { useMediaQuery } from '@mui/material';
 import PropTypes from 'prop-types';
 import DatePicker from 'react-datepicker';
 import { useQuery } from '@tanstack/react-query';
