@@ -1,9 +1,7 @@
 import React, { Component } from 'react';
 import { withTheme } from '@emotion/react';
 import { StyledImprintDiv, StyledImprintText, StyledLinkH5 } from 'styledComponents/styledComponents';
-import { Link } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
-import ROUTES from 'constants/routes';
+import { IS_VOCABULARY_INSTANCE } from 'constants/globalConstants';
 
 class TermsOfUse extends Component {
     render() {
@@ -21,25 +19,27 @@ class TermsOfUse extends Component {
                 `}</style>
                 <StyledImprintDiv>
                     <h3 style={{ textAlign: 'center', color: theme.palette.text.primary, fontWeight: 'bold', paddingBottom: '2%' }}>
-                        Terms of Use Vocabulary Development Support Tool (VDST)
+                        Terms of Use {IS_VOCABULARY_INSTANCE ? 'Vocabulary Development Support Tool (VDST)' : 'Ontology Curation Portal (OCP)'}
                     </h3>
                     <StyledLinkH5>Status November 2026</StyledLinkH5>
                     <StyledImprintText>
                         <a href="https://www.tib.eu/en/service/terms-of-use" style={{ color: theme.palette.primary.main }}>
                             Terms of Use of the TIB
                         </a>{' '}
-                        apply, supplemented by the following Special Conditions Vocabulary Development Support Tool (VDST).
+                        apply, supplemented by the following Special Conditions{' '}
+                        {IS_VOCABULARY_INSTANCE ? 'Vocabulary Development Support Tool (VDST)' : 'Ontology Curation Portal'}
                         <br />
                     </StyledImprintText>
-                    <StyledLinkH5>Special Conditions VDST</StyledLinkH5>
+                    <StyledLinkH5>Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}</StyledLinkH5>
                     <StyledImprintText>
-                        The VDST services is provided by:
+                        The {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} services is provided by:
                         <br />
-                        <p>Technische Informationsbibliothek (TIB)</p>
-                        <p>German National Library of Science and Technology</p>
-                        <br />
+                        Technische Informationsbibliothek (TIB)
+                        <br/>
+                        German National Library of Science and Technology
+                        <br/>
                         Welfengarten 1 B, 30167 Hannover, Germany
-                        <br />
+                        <br/>
                         Postfach 6080, 30060 Hannover, Germany
                         <br />
                         <br />
@@ -68,14 +68,18 @@ class TermsOfUse extends Component {
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        These Special Conditions VDST regulate the use of the VDST as well as the rights and obligations of Registered
-                                        Users and the TIB in addition to the Terms of Use of TIB.{' '}
+                                        These Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} regulate the use of the{' '}
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} as well as the rights and obligations of Registered Users and the
+                                        TIB in addition to the Terms of Use of TIB.{' '}
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        VDST is primarily aimed at communities in building and documenting controlled vocabularies and providing them
-                                        as a reliable basis for interoperable research data{' '}
+                                        {IS_VOCABULARY_INSTANCE
+                                            ? 'VDST'
+                                            : 'OCP is intended to be used by anyone involved in implementing processes or tools to support accurate information exchange and validation. It'}{' '}
+                                        is primarily aimed at communities in building and documenting controlled vocabularies and providing them as a
+                                        reliable basis for interoperable research data{' '}
                                     </StyledImprintText>
                                 </li>
                             </ul>
@@ -84,13 +88,22 @@ class TermsOfUse extends Component {
                             <StyledLinkH5>Registration</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
-                                    <StyledImprintText>VDST is primarily intended to be used with registration. </StyledImprintText>
+                                    <StyledImprintText>
+                                        {IS_VOCABULARY_INSTANCE
+                                            ? 'VDST is primarily intended to be used with registration.'
+                                            : 'OCP does not require registration. Users may access the portal both as registered and as unregistered users. ' +
+                                              'Unregistered users may access the public projects and make use of a wide range of the OCP functionalities. ' +
+                                              'Certain functionalities are, however, reserved exclusively for registered users. These include the uploading of ontologies to the portal, ' +
+                                              'the management of collaborators within projects, and the editing of project descriptions. Registration is therefore required in order to create ' +
+                                              'or modify content on the OCP.'}
+                                    </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        When registering, users must agree to the Special Conditions VDST and the Data Protection Declaration. If
-                                        these Special Conditions VDST are updated, Registered Users will be notified of the changes two weeks in
-                                        advance by email. By subsequently continuing to use VDST, Registered Users agree to the changes. .{' '}
+                                        When registering, users must agree to the Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} and the
+                                        Data Protection Declaration. If these Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} are
+                                        updated, Registered Users will be notified of the changes two weeks in advance by email. By subsequently
+                                        continuing to use {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}, Registered Users agree to the changes. .{' '}
                                     </StyledImprintText>
                                 </li>
                                 <li>
@@ -123,10 +136,14 @@ class TermsOfUse extends Component {
                             </ul>
                         </li>
                         <li>
-                            <StyledLinkH5>VDST</StyledLinkH5>
+                            <StyledLinkH5>{IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
-                                    <StyledImprintText>Registration is needed to create and modify content.</StyledImprintText>
+                                    <StyledImprintText>
+                                        {IS_VOCABULARY_INSTANCE
+                                            ? 'Registration is needed to create and modify content.'
+                                            : 'Users can use the OCP service without registering. Registration is only necessary to access the functionalities reserved for registered users, as described above.'}
+                                    </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>The source code is made available under the MIT License.</StyledImprintText>
@@ -166,24 +183,26 @@ class TermsOfUse extends Component {
                             </ul>
                         </li>
                         <li>
-                            <StyledLinkH5>Functionality of the VDST</StyledLinkH5>
+                            <StyledLinkH5>Functionality of the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        In order to use the VDST service users need to do a registration. VDST content can be reused freely for any
-                                        purpose users see fit, in accordance with the CC0 License (5.2 of these Special Conditions VDST).
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content can be reused freely for any purpose users see fit, in
+                                        accordance with the CC0 License (5.2 of these Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}).
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        VDST provides programmatic access to the content (API). Creating and editing, including deleting, existing
-                                        content via the VDST API is reserved to Registered Users.
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} provides programmatic access to the content (API). Creating and
+                                        editing, including deleting, existing content via the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} API is
+                                        reserved to Registered Users.
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        TIB manually curates VDST content, including metadata. In such activities, TIB also resolves personal
-                                        identifiers of creators in order to reduce the ambiguity of personal names.
+                                        TIB manually curates {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content, including metadata. In such
+                                        activities, TIB also resolves personal identifiers of creators in order to reduce the ambiguity of personal
+                                        names.
                                     </StyledImprintText>
                                 </li>
                             </ul>
@@ -193,7 +212,8 @@ class TermsOfUse extends Component {
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        VDST content created by Registered Users is licensed to TIB under the licence CC0 1.0 Universal{' '}
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content created by Registered Users is licensed to TIB under the
+                                        licence CC0 1.0 Universal{' '}
                                         <a
                                             href="https://creativecommons.org/publicdomain/zero/1.0/deed.en"
                                             style={{ color: theme.palette.primary.main }}
@@ -205,7 +225,7 @@ class TermsOfUse extends Component {
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        VDST content is published by TIB under CC0 1.0 Universal{' '}
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content is published by TIB under CC0 1.0 Universal{' '}
                                         <a
                                             href="https://creativecommons.org/publicdomain/zero/1.0/deed.en"
                                             style={{ color: theme.palette.primary.main }}
@@ -224,8 +244,8 @@ class TermsOfUse extends Component {
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        The TIB reserves the right to change the functionality, the appearance and these Special Conditions VDST at
-                                        any time.
+                                        The TIB reserves the right to change the functionality, the appearance and these Special Conditions{' '}
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} at any time.
                                     </StyledImprintText>
                                 </li>
                                 <li>
@@ -261,10 +281,11 @@ class TermsOfUse extends Component {
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        If there are concrete indications of a violation of these Special Conditions VDST, the TIB is entitled to
-                                        delete content, restrict the use of the services or block the Registered User concerned. When choosing a
-                                        measure, the legitimate interests of the Registered User are taken into account, in particular whether there
-                                        are indications that the Registered User was not responsible for the violation.
+                                        If there are concrete indications of a violation of these Special Conditions{' '}
+                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}, the TIB is entitled to delete content, restrict the use of the
+                                        services or block the Registered User concerned. When choosing a measure, the legitimate interests of the
+                                        Registered User are taken into account, in particular whether there are indications that the Registered User
+                                        was not responsible for the violation.
                                     </StyledImprintText>
                                 </li>
                                 <li>
@@ -279,7 +300,8 @@ class TermsOfUse extends Component {
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        The usage relationship and these Special Conditions VDST are subject to German law.
+                                        The usage relationship and these Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} are subject to
+                                        German law.
                                     </StyledImprintText>
                                 </li>
                                 <li>

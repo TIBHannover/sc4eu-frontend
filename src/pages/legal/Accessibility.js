@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import { withTheme } from '@emotion/react';
 import { StyledImprintDiv, StyledImprintText, StyledLinkH5 } from 'styledComponents/styledComponents';
+import { IS_VOCABULARY_INSTANCE } from 'constants/globalConstants';
 
 class Accessibility extends Component {
     render() {
@@ -11,7 +12,9 @@ class Accessibility extends Component {
         return (
             <div style={{ width: '100%', height: '100%', overflowY: 'auto' }}>
                 <StyledImprintDiv>
-                    <h3 style={{ textAlign: 'center', color: theme.palette.text.primary, fontWeight: 'bold', paddingBottom: '2%' }}>Accessibility Statement</h3>
+                    <h3 style={{ textAlign: 'center', color: theme.palette.text.primary, fontWeight: 'bold', paddingBottom: '2%' }}>
+                        Accessibility Statement
+                    </h3>
                     <StyledImprintText>
                         Information on the accessibility of these web pages and its contact details in accordance with § 9b NBGG
                         <br />
@@ -23,6 +26,34 @@ class Accessibility extends Component {
                         These websites are mostly compatible with the requirements of the harmonized European standard EN 301 549 V2.1.2 (08-2018) and
                         WCAG 2.1 (Web Content Accessibility Guidelines).
                     </h6>
+
+                    {!IS_VOCABULARY_INSTANCE && (
+                        <>
+                            <h6 style={{ color: theme.palette.text.primary, fontWeight: 800, paddingBottom: '1%', fontSize: '1.15rem' }}>
+                                Non-accessible content:
+                            </h6>
+
+                            <ol>
+                                <li>
+                                    <StyledImprintText>information integrated into the website, in particular </StyledImprintText>
+                                </li>
+                                <ul>
+                                    <li>
+                                        <StyledImprintText>Videos</StyledImprintText>
+                                    </li>
+                                </ul>
+                            </ol>
+                            <h6 style={{ color: theme.palette.text.primary, fontWeight: 800, paddingBottom: '1%', fontSize: '1rem' }}>
+                                The listed contents are not barrier-free for the following reasons:
+                            </h6>
+                            <StyledImprintText>To 1:</StyledImprintText>
+                            <StyledImprintText>
+                                The website is being adapted and optimized to comply with the EU Directive 2016/2102 on the implementation of a
+                                barrier-free Internet for public sector bodies. The identified deficits and deficiencies are currently undergoing a
+                                continuous improvement process that will be successively processed
+                            </StyledImprintText>
+                        </>
+                    )}
 
                     <StyledLinkH5>Establishment of this Accessibility Statement:</StyledLinkH5>
                     <StyledImprintText>
