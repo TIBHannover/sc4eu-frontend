@@ -13,8 +13,8 @@ import ROUTES from './constants/routes';
 import OntologyIndexing from './pages/OntologyIndexing';
 import ViewOntology from './pages/ViewOntology';
 import Documentation from './pages/Documentation';
-import DataPolicy from './pages/DataPolicy';
-import Imprint from './pages/Imprint';
+import DataPolicy from './pages/legal/DataPolicy';
+import Imprint from './pages/legal/Imprint';
 import Partners from './pages/Partners';
 import vocabulary_support from './pages/vocabulary_support';
 import WebProtege from './pages/WebProtege';
@@ -27,8 +27,8 @@ import { EurostatPortal } from './components/eurostat/EutostatPortal';
 import { BullWhipEffect } from './components/eurostat/BullWhipEffect';
 import AnnotatorPage from './pages/AnnotatorPage';
 import { MpcSurvey } from 'components/mpc-visualisation/MpcSurvey';
-import TermsOfUse from 'pages/TermsOfUse';
-import Accessibility from 'pages/Accessibility';
+import TermsOfUse from 'pages/legal/TermsOfUse';
+import Accessibility from 'pages/legal/Accessibility';
 
 const routes = [
     {

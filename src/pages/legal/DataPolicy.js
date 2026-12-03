@@ -4,6 +4,7 @@ import { withTheme } from '@emotion/react';
 import { Box, Button, Typography } from '@mui/material';
 import { StyledDataProtectionDiv, StyledDataProtectionText } from 'styledComponents/styledComponents';
 import { onMatomoOptOutState, setMatomoOptOut } from 'utils/matomo';
+import { IS_VOCABULARY_INSTANCE } from 'constants/globalConstants';
 
 class DataPolicy extends Component {
     state = {
@@ -73,7 +74,11 @@ class DataPolicy extends Component {
                 </StyledDataProtectionText>
                 <h5 style={{ color: theme.palette.text.secondary, fontWeight: 'bold' }}>Name and address of the controller</h5>
                 <a
-                    href={`${process.env.REACT_APP_PUBLIC_URL}${encodeURIComponent('VDST_Info_Sheet.pdf')}`}
+                    href={
+                        IS_VOCABULARY_INSTANCE
+                            ? `${process.env.REACT_APP_PUBLIC_URL}VDST_Info_Sheet.pdf`
+                            : `${process.env.REACT_APP_PUBLIC_URL}OCP_Info_Sheet.pdf`
+                    }
                     style={{ color: theme.palette.primary.main }}
                 >
                     View our data protection info sheet.
@@ -145,6 +150,13 @@ class DataPolicy extends Component {
                 </StyledDataProtectionText>
                 <h5 style={{ color: theme.palette.text.secondary, fontWeight: 'bold' }}>Registration</h5>
                 <StyledDataProtectionText>
+                    {!IS_VOCABULARY_INSTANCE && (
+                        <StyledDataProtectionText>
+                            {' '}
+                            Users may register to use Ontology Curation Portal, but they do not have to Projects, Ontologies, Annotator, MPC, Eurostat
+                            could be used without registration.
+                        </StyledDataProtectionText>
+                    )}{' '}
                     Users must register in order to use the vocabulary service. Registration is possible with an email address and a password, or via
                     an external OAuth provider (GitHub, GitLab, Google, SAP). When registering, personal data is collected in order to be able to
                     provide personalized and generally improved services to users. Services that require user authentication cannot be used without
