@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { parseRDF } from '../../../network/parseRDFCalls';
+import { readRemovedTerms } from '../utils/CommitChanges';
 
 const gitHubFileUrl = process.env.REACT_APP_VOCABULARY_SERVICE_URL;
 
@@ -11,11 +12,20 @@ async function fetchAllTermsFromGitHubRDF() {
         return null;
     }
 }
+
 export function useGetTerms() {
     return useQuery({
         queryKey: ['terms'],
         queryFn: fetchAllTermsFromGitHubRDF,
-        //refetchOnWindowFocus: true,
+        staleTime: Infinity,
+        refetchOnReconnect: true
+    });
+}
+
+export function useGetRemovedTerms() {
+    return useQuery({
+        queryKey: ['removedTerms'],
+        queryFn: readRemovedTerms,
         staleTime: Infinity,
         refetchOnReconnect: true
     });

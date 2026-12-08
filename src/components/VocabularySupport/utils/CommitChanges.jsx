@@ -1,12 +1,51 @@
-import { parseRDF, writeRDF } from '../../../network/parseRDFCalls';
+import { parseRDF, serializeRDF, writeRDF } from '../../../network/parseRDFCalls';
 import { writeJSON } from '../../../network/parseJSONCalls';
+import { saveMultipleFiles } from '../../../network/GitAPICalls';
 import { isEmpty, isEqual, omit, union } from 'lodash';
 
-//const gitHubFileUrl = 'https://raw.githubusercontent.com/tib-ts/vocabulary_development/main/testexample.ttl';
 const gitHubFileUrl = process.env.REACT_APP_VOCABULARY_SERVICE_URL;
 async function saveAllTerms(newData, commitMessage) {
     return await writeRDF(gitHubFileUrl, newData, commitMessage);
 }
+
+const gitHubRemovedTermsUrl = process.env.REACT_APP_REMOVED_TERMS_URL;
+
+export const readRemovedTerms = async () => {
+    try {
+        return await parseRDF(gitHubRemovedTermsUrl);
+    } catch (e) {
+        if (e?.status === 404) {
+            return []; // file is created with the first deletion
+        }
+        throw e;
+    }
+};
+
+/**
+ * Commits a term deletion, removing term from gitHubFileUrl and adding into gitHubRemovedTermsUrl 
+ *
+ * 
+ * @param queryClient
+ * @param {Object} removedTerm 
+ * @param {{header: string, body?: string}} payload
+ */
+export const commitTermDeletion = async (queryClient, removedTerm, payload) => {
+    const commitMessage = isEmpty(payload.body) ? `${payload.header}` : `${payload.header}\n\n${payload.body}`;
+    const terms = queryClient.getQueryData(['terms']);
+    const removedTerms = (await readRemovedTerms()).filter(term => term.identifier !== removedTerm.identifier);
+    // set modified to deletion date
+    removedTerms.push({ ...removedTerm, modified: new Date().toISOString() });
+
+    await saveMultipleFiles(
+        [
+            { url: gitHubFileUrl, content: await serializeRDF(terms) },
+            { url: gitHubRemovedTermsUrl, content: await serializeRDF(removedTerms) }
+        ],
+        commitMessage
+    );
+    queryClient.setQueryData(['removedTerms'], removedTerms);
+    await queryClient.invalidateQueries({ queryKey: ['terms'] });
+};
 
 const gitHubDiscussionUrl = process.env.REACT_APP_VOCABULARY_SERVICE_DISCUSSION_URL;
 async function saveAllDiscussion(newData, commitMessage) {

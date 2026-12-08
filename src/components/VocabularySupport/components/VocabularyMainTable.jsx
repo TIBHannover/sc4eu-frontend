@@ -27,13 +27,13 @@ import { useUpdateTerm } from '../hooks/useUpdateTerm';
 import ChangesTimeline from '../../ondet/ChangesTimeline';
 import MaterialUIPopUp, { MaterialUIPopUpTypes } from '../../ReusableComponents/MaterialUIPopUp';
 import { ToolbarNavBar } from './ToolbarNavBar';
-import { commitTermChanges } from '../utils/CommitChanges';
+import { commitTermChanges, commitTermDeletion } from '../utils/CommitChanges';
 import { useLiveUpdates } from '../../../hooks/useLiveUpdates';
 import CreateNewTerm from './CreateNewTerm';
 import ExpandedRow from './ExpandedRow';
 import InformationHub from './InformationHub';
 import VoteView from './VoteView';
-import AgreedTermsTable from './AgreedTermsTable';
+import ReadOnlyTermsTable from './ReadOnlyTermsTable';
 import ViewSwitcher, { VOCABULARY_VIEWS } from './ViewSwitcher';
 import { Info } from '@mui/icons-material';
 import { usePushNotifications } from 'hooks/usePushNotifications';
@@ -74,6 +74,8 @@ function getUrgentVotesTooltip(urgentTermsCount, nearClosedCount) {
 
 const VocabularyMainTable = ({
     terms,
+    removedTerms,
+    isLoadingRemovedTerms,
     refetch,
     isLoadingTerms,
     isLoadingTermsError,
@@ -122,7 +124,7 @@ const VocabularyMainTable = ({
 
     const mainTerms = useMemo(() => terms.filter(term => term.status !== 'accept'), [terms]);
     const agreedTerms = useMemo(() => terms.filter(term => term.status === 'accept'), [terms]);
-    
+
     const urgentTerms = terms.filter(term =>
         votesMap.some(vote => vote.term_uuid === term.identifier && !vote.decisions?.some(decision => decision.user_uuid === currentUser.userId))
     );
@@ -696,8 +698,8 @@ const VocabularyMainTable = ({
         if (window.confirm('Are you sure you want to delete this term?')) {
             await deleteTerm(row.id);
             await handleDeleteDiscussion(row.id);
-            const payload = { header: `Delete term ${row.id}` };
-            await commitTermChanges(queryClient, payload);
+            const payload = { header: `Delete term ${row.id}`, type: 'Delete' };
+            await commitTermDeletion(queryClient, row.original, payload);
             await notifyTermUpdate(row.id, row.original.label, payload);
             pendingDeletedTermIds.current.push(row.id);
             table.setEditingRow(null);
@@ -1025,10 +1027,11 @@ const VocabularyMainTable = ({
                     onChange={setActiveView}
                     mainCount={mainTerms.length}
                     agreedCount={agreedTerms.length}
+                    removedCount={removedTerms.length}
                     isMobileScreen={isMobileScreen}
                 />
                 <Box sx={{ minWidth: 0 }}>
-                    {activeView === VOCABULARY_VIEWS.MAIN ? (
+                    {activeView === VOCABULARY_VIEWS.MAIN && (
                         <MaterialReactTable
                             table={table}
                             muiTableContainerProps={{
@@ -1039,11 +1042,20 @@ const VocabularyMainTable = ({
                                 }
                             }}
                         />
-                    ) : (
-                        <AgreedTermsTable
+                    )}
+                    {activeView === VOCABULARY_VIEWS.AGREED && (
+                        <ReadOnlyTermsTable
                             terms={agreedTerms}
                             isLoading={isLoadingTerms}
                             onTermSelect={handleNavigateToMentionedTerm}
+                            onOpenTimeline={() => setActiveMUIPopUp(MaterialUIPopUpTypes.HISTORY)}
+                        />
+                    )}
+                    {activeView === VOCABULARY_VIEWS.REMOVED && (
+                        <ReadOnlyTermsTable
+                            variant="removed"
+                            terms={removedTerms}
+                            isLoading={isLoadingRemovedTerms}
                             onOpenTimeline={() => setActiveMUIPopUp(MaterialUIPopUpTypes.HISTORY)}
                         />
                     )}
@@ -1122,6 +1134,8 @@ const VocabularyMainTable = ({
 
 VocabularyMainTable.propTypes = {
     terms: PropTypes.arrayOf(PropTypes.object).isRequired,
+    removedTerms: PropTypes.arrayOf(PropTypes.object).isRequired,
+    isLoadingRemovedTerms: PropTypes.bool,
     refetch: PropTypes.func.isRequired,
     isLoadingTerms: PropTypes.bool.isRequired,
     isLoadingTermsError: PropTypes.bool.isRequired,

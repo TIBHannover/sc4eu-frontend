@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useGetTerms } from './hooks/useGetTerms';
+import { useGetRemovedTerms, useGetTerms } from './hooks/useGetTerms';
 import VocabularyMainTable from './components/VocabularyMainTable';
 import { useGetDiscussion } from './hooks/useGetDiscussion';
 import { useUpdateDiscussion } from './hooks/useUpdateDiscussion';
@@ -20,6 +20,7 @@ import PropTypes from 'prop-types';
 export default function AddVocabulary({ currentUser, termUuid, voteUuid }) {
     // Destructuring the object returned by useGetTerms to extract data and states.
     const { data: fetchedTerms = [], refetch, isError: isLoadingTermsError, isFetching: isFetchingTerms, isLoading: isLoadingTerms } = useGetTerms();
+    const { data: fetchedRemovedTerms = [], isLoading: isLoadingRemovedTerms } = useGetRemovedTerms();
     const { data: fetchedDiscussion = [], refetch: refetchDiscussion } = useGetDiscussion({ enabled: true });
 
     useEffect(() => {
@@ -32,7 +33,7 @@ export default function AddVocabulary({ currentUser, termUuid, voteUuid }) {
     const handleSaveDiscussion = async newDiscussion => {
         allTermsDiscussion = await updateDiscussion(newDiscussion);
     };
-    
+
     const handleDeleteDiscussion = async resourceId => {
         allTermsDiscussion = await deleteDiscussion(resourceId);
     };
@@ -42,6 +43,8 @@ export default function AddVocabulary({ currentUser, termUuid, voteUuid }) {
         <VocabularyMainTable
             isLoadingTerms={isLoadingTerms}
             terms={fetchedTerms}
+            removedTerms={fetchedRemovedTerms}
+            isLoadingRemovedTerms={isLoadingRemovedTerms}
             isLoadingTermsError={isLoadingTermsError}
             refetch={refetch}
             isFetchingTerms={isFetchingTerms}
