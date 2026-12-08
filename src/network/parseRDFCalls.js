@@ -57,7 +57,8 @@ export const parseRDF = async rdfGitHubURL => {
 };
 
 const createSubject = id => `https://example.com#${id}`;
-const addQuad = (writer, subject, predicate, object, isLiteral = true, datatype = null) => {
+
+const addQuad = (writer, subject, predicate, object, isLiteral = true, datatype = undefined) => {
     writer.addQuad(
         N3.DataFactory.quad(
             N3.DataFactory.namedNode(subject),
@@ -103,7 +104,13 @@ const addQuadsForItem = (writer, item) => {
     // date
 };
 
-export const writeRDF = async (rdfGitHubURL, newTerms, commitMessage) => {
+/**
+ * Serializes an array of terms into Turtle.
+ *
+ * @param {Array} terms
+ * @returns {Promise<string>}
+ */
+export const serializeRDF = terms => {
     const writer = new N3.Writer({
         format: 'Turtle',
         prefixes: {
@@ -115,10 +122,9 @@ export const writeRDF = async (rdfGitHubURL, newTerms, commitMessage) => {
             xsd: 'http://www.w3.org/2001/XMLSchema#'
         }
     });
+    terms.forEach(item => addQuadsForItem(writer, item));
 
-    newTerms.forEach(item => addQuadsForItem(writer, item));
-
-    const rdfData = await new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
         writer.end((error, result) => {
             if (error) {
                 reject(error);
@@ -127,7 +133,10 @@ export const writeRDF = async (rdfGitHubURL, newTerms, commitMessage) => {
             }
         });
     });
+};
 
+export const writeRDF = async (rdfGitHubURL, newTerms, commitMessage) => {
+    const rdfData = await serializeRDF(newTerms);
     return await saveNewContent(rdfGitHubURL, rdfData, commitMessage);
 };
 /**

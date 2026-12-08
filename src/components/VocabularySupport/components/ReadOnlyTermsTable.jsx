@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { MaterialReactTable, useMaterialReactTable } from 'material-react-table';
 import { Alert, Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 
 import { ToolbarNavBar } from './ToolbarNavBar';
@@ -10,30 +11,51 @@ import { LARGE_SCREEN_SIZE } from '../../../styledComponents/styledComponents';
 
 const MAX_CELL_LENGTH = 30;
 
+const VARIANTS = {
+    agreed: {
+        Icon: TaskAltOutlinedIcon,
+        emptyTitle: 'There are no accepted terms yet.',
+        emptyText: 'Start a consensus and build your defined vocabulary of definitions.',
+        infoTitle: 'Agreed vocabulary.',
+        infoText: 'These terms have passed consensus: they are final and read-only. Click a term to see its details and discussion.',
+        dateHeader: 'Agreed on'
+    },
+    removed: {
+        Icon: DeleteOutlineOutlinedIcon,
+        emptyTitle: 'No terms have been removed.',
+        emptyText: 'Terms deleted from the vocabulary are kept here.',
+        infoTitle: 'Removed terms.',
+        infoText: 'These terms were deleted from the vocabulary and are kept for reference. They are read-only.',
+        dateHeader: 'Removed on'
+    }
+};
+
 const EllipsisCell = ({ value }) => (
-    <span title={value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }}>
+    <span title={value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {value && value.length > MAX_CELL_LENGTH ? `${value.slice(0, MAX_CELL_LENGTH)}...` : value}
     </span>
 );
 EllipsisCell.propTypes = { value: PropTypes.string };
 
-const EmptyAgreedTerms = () => (
+const EmptyTerms = ({ Icon, title, text }) => (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, p: 4, textAlign: 'center' }}>
-        <TaskAltOutlinedIcon fontSize="large" color="disabled" />
-        <Typography variant="body1">There are no accepted terms yet.</Typography>
+        <Icon fontSize="large" color="disabled" />
+        <Typography variant="body1">{title}</Typography>
         <Typography variant="body2" color="text.secondary">
-            Start a consensus and build your defined vocabulary of definitions.
+            {text}
         </Typography>
     </Box>
 );
+EmptyTerms.propTypes = { Icon: PropTypes.elementType.isRequired, title: PropTypes.string.isRequired, text: PropTypes.string.isRequired };
 
 /**
- * Read-only table with all the terms that were agreed upon (status `accept`).
- * Row click opens the term details via `onTermSelect`.
+ * Read-only table of terms: the agreed ones (status `accept`) or the removed ones (`variant="removed"`).
+ * Row click opens the term details via `onTermSelect`; without it the rows are not clickable.
  */
-const AgreedTermsTable = ({ terms, isLoading, onTermSelect, onOpenTimeline }) => {
+const ReadOnlyTermsTable = ({ terms, isLoading, onTermSelect, onOpenTimeline, variant = 'agreed' }) => {
     const theme = useTheme();
     const isMobileScreen = useMediaQuery(`(max-width:${LARGE_SCREEN_SIZE})`);
+    const texts = VARIANTS[variant];
 
     const columnVisibility = useMemo(() => (isMobileScreen ? { altLabel: false, description: false } : {}), [isMobileScreen]);
 
@@ -49,12 +71,12 @@ const AgreedTermsTable = ({ terms, isLoading, onTermSelect, onOpenTimeline }) =>
             { accessorKey: 'description', header: 'Description', size: 300, Cell: ({ cell }) => <EllipsisCell value={cell.getValue()} /> },
             {
                 accessorKey: 'modified',
-                header: 'Agreed on',
+                header: texts.dateHeader,
                 size: 120,
                 Cell: ({ cell }) => (cell.getValue() ? new Date(cell.getValue()).toLocaleDateString() : '')
             }
         ],
-        []
+        [texts]
     );
 
     const table = useMaterialReactTable({
@@ -84,31 +106,28 @@ const AgreedTermsTable = ({ terms, isLoading, onTermSelect, onOpenTimeline }) =>
                 ]}
             />
         ),
-        renderEmptyRowsFallback: () => <EmptyAgreedTerms />,
+        renderEmptyRowsFallback: () => <EmptyTerms Icon={texts.Icon} title={texts.emptyTitle} text={texts.emptyText} />,
         state: { isLoading, columnVisibility },
-        muiTableBodyRowProps: ({ row }) => ({
-            onClick: () => onTermSelect(row.original.identifier),
-            sx: { cursor: 'pointer' }
-        }),
+        muiTableBodyRowProps: ({ row }) => (onTermSelect ? { onClick: () => onTermSelect(row.original.identifier), sx: { cursor: 'pointer' } } : {}),
         mrtTheme: () => ({ baseBackgroundColor: theme.palette.surface.containerLow })
     });
 
     return (
         <>
             <Alert severity="info" variant="outlined" sx={{ mb: 1 }}>
-                <b>Agreed vocabulary.</b> These terms have passed consensus: they are final and read-only. Click a term to see its details and
-                discussion.
+                <b>{texts.infoTitle}</b> {texts.infoText}
             </Alert>
             <MaterialReactTable table={table} muiTableContainerProps={{ sx: { width: '50%', maxWidth: '50vw', overflowX: 'auto' } }} />
         </>
     );
 };
 
-AgreedTermsTable.propTypes = {
+ReadOnlyTermsTable.propTypes = {
     terms: PropTypes.arrayOf(PropTypes.object).isRequired,
     isLoading: PropTypes.bool,
-    onTermSelect: PropTypes.func.isRequired,
-    onOpenTimeline: PropTypes.func.isRequired
+    onTermSelect: PropTypes.func,
+    onOpenTimeline: PropTypes.func.isRequired,
+    variant: PropTypes.oneOf(Object.keys(VARIANTS))
 };
 
-export default AgreedTermsTable;
+export default ReadOnlyTermsTable;

@@ -25,6 +25,7 @@ export function useLiveUpdates({ onTermsRefreshed }) {
 
     const refreshTerms = useCallback(async () => {
         await queryClient.invalidateQueries({ queryKey: ['terms'] });
+        await queryClient.invalidateQueries({ queryKey: ['removedTerms'] });
 
         onTermsRefreshedRef.current?.(queryClient.getQueryData(['terms']));
     }, [queryClient]);

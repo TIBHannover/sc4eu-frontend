@@ -2,13 +2,13 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Box, Tab, Tabs, useTheme } from '@mui/material';
 
-export const VOCABULARY_VIEWS = { MAIN: 'main', AGREED: 'agreed' };
+export const VOCABULARY_VIEWS = { MAIN: 'main', AGREED: 'agreed', REMOVED: 'removed' };
 
 /**
  * Horizontal tabs placed above the table to switch between all terms and the agreed ones.
  * Text-only labels with a term count; on small screens the tabs share the full width.
  */
-const ViewSwitcher = ({ value, onChange, mainCount, agreedCount, isMobileScreen }) => {
+const ViewSwitcher = ({ value, onChange, mainCount, agreedCount, removedCount, isMobileScreen }) => {
     const theme = useTheme();
 
     const tabSx = {
@@ -33,6 +33,7 @@ const ViewSwitcher = ({ value, onChange, mainCount, agreedCount, isMobileScreen 
             >
                 <Tab value={VOCABULARY_VIEWS.MAIN} label={`${isMobileScreen ? 'Terms' : 'All terms'} (${mainCount})`} sx={tabSx} />
                 <Tab value={VOCABULARY_VIEWS.AGREED} label={`Agreed terms (${agreedCount})`} sx={tabSx} />
+                <Tab value={VOCABULARY_VIEWS.REMOVED} label={`Removed terms (${removedCount})`} sx={tabSx} />
             </Tabs>
         </Box>
     );
@@ -43,6 +44,7 @@ ViewSwitcher.propTypes = {
     onChange: PropTypes.func.isRequired,
     mainCount: PropTypes.number.isRequired,
     agreedCount: PropTypes.number.isRequired,
+    removedCount: PropTypes.number.isRequired,
     isMobileScreen: PropTypes.bool
 };
 
