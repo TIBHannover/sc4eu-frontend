@@ -3,6 +3,9 @@ import { withTheme } from '@emotion/react';
 import { StyledImprintDiv, StyledImprintText, StyledLinkH5 } from 'styledComponents/styledComponents';
 import { IS_VOCABULARY_INSTANCE } from 'constants/globalConstants';
 
+const fullUrl = `${window.location.origin}${process.env.REACT_APP_PUBLIC_URL}`;
+const infoSheetFile = IS_VOCABULARY_INSTANCE ? 'VDST_Info_Sheet.pdf' : 'OCP_Info_Sheet.pdf';
+
 class TermsOfUse extends Component {
     render() {
         const { theme } = this.props;
@@ -19,78 +22,37 @@ class TermsOfUse extends Component {
                 `}</style>
                 <StyledImprintDiv>
                     <h3 style={{ textAlign: 'center', color: theme.palette.text.primary, fontWeight: 'bold', paddingBottom: '2%' }}>
-                        Terms of Use {IS_VOCABULARY_INSTANCE ? 'Vocabulary Development Support Tool (VDST)' : 'Ontology Curation Portal (OCP)'}
+                        Terms of Use for {IS_VOCABULARY_INSTANCE ? 'VDST' : 'Ontology Curation Portal (OCP)'}
                     </h3>
                     <StyledLinkH5>Status November 2026</StyledLinkH5>
                     <StyledImprintText>
-                        <a href="https://www.tib.eu/en/service/terms-of-use" style={{ color: theme.palette.primary.main }}>
-                            Terms of Use of the TIB
-                        </a>{' '}
-                        apply, supplemented by the following Special Conditions{' '}
-                        {IS_VOCABULARY_INSTANCE ? 'Vocabulary Development Support Tool (VDST)' : 'Ontology Curation Portal'}
-                        <br />
-                    </StyledImprintText>
-                    <StyledLinkH5>Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}</StyledLinkH5>
-                    <StyledImprintText>
-                        The {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} services is provided by:
-                        <br />
-                        Technische Informationsbibliothek (TIB)
-                        <br/>
-                        German National Library of Science and Technology
-                        <br/>
-                        Welfengarten 1 B, 30167 Hannover, Germany
-                        <br/>
-                        Postfach 6080, 30060 Hannover, Germany
-                        <br />
-                        <br />
-                        Authorised Representative:
-                        <br />
-                        Prof. Dr. Sören Auer (Director of TIB)
-                        <br />
-                        Responsible Supervisory Authority:
-                        <br />
-                        Ministry for Science and Culture of Lower Saxony
-                        <br />
-                        <br />
-                        Tel.no Customer Service: +49 511 762 - 8989
-                        <br />
-                        Fax : +49 511 762-4076
-                        <br />
-                        Email : &nbsp;
-                        <a href="mailto:customerservice@tib.eu" style={{ color: theme.palette.primary.main }}>
-                            customerservice@tib.eu
+                        The following Terms of Use apply to the use of the VDST service provided by TIB. In addition, the TIB Rules of Use (BenO)
+                        apply{' '}
+                        <a href="https://www.tib.eu/de/benutzungsordnung" style={{ color: theme.palette.primary.main }}>
+                            (https://www.tib.eu/de/benutzungsordnung)
                         </a>
+                        .
                         <br />
                     </StyledImprintText>
                     <ol className="terms-list">
                         <li>
-                            <StyledLinkH5>Scope of Application</StyledLinkH5>
+                            <StyledLinkH5>Scope</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        These Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} regulate the use of the{' '}
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} as well as the rights and obligations of Registered Users and the
-                                        TIB in addition to the Terms of Use of TIB.{' '}
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        {IS_VOCABULARY_INSTANCE
-                                            ? 'VDST'
-                                            : 'OCP is intended to be used by anyone involved in implementing processes or tools to support accurate information exchange and validation. It'}{' '}
-                                        is primarily aimed at communities in building and documenting controlled vocabularies and providing them as a
-                                        reliable basis for interoperable research data{' '}
+                                        With {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}, TIB provides a system to promote topic-oriented collaboration
+                                        in the field of developing standardized vocabularies.
                                     </StyledImprintText>
                                 </li>
                             </ul>
                         </li>
                         <li>
-                            <StyledLinkH5>Registration</StyledLinkH5>
+                            <StyledLinkH5>Registration and Admission</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
                                         {IS_VOCABULARY_INSTANCE
-                                            ? 'VDST is primarily intended to be used with registration.'
+                                            ? 'During registration, applicants are obliged to provide truthful information.'
                                             : 'OCP does not require registration. Users may access the portal both as registered and as unregistered users. ' +
                                               'Unregistered users may access the public projects and make use of a wide range of the OCP functionalities. ' +
                                               'Certain functionalities are, however, reserved exclusively for registered users. These include the uploading of ontologies to the portal, ' +
@@ -100,216 +62,118 @@ class TermsOfUse extends Component {
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        When registering, users must agree to the Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} and the
-                                        Data Protection Declaration. If these Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} are
-                                        updated, Registered Users will be notified of the changes two weeks in advance by email. By subsequently
-                                        continuing to use {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}, Registered Users agree to the changes. .{' '}
+                                        By registering, users agree to this user agreement and the processing of their data to the extent described in
+                                        the Data Protection Information Sheet{' '}
+                                        <a href={fullUrl + infoSheetFile} style={{ color: theme.palette.primary.main }}>
+                                            ({fullUrl + infoSheetFile})
+                                        </a>{' '}
+                                        and the Privacy Policy{' '}
+                                        <a href={`${process.env.REACT_APP_PUBLIC_URL}data-policy`} style={{ color: theme.palette.primary.main }}>
+                                            ({fullUrl + 'data-policy'})
+                                        </a>{' '}
+                                        .
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        A usage relationship is established between the TIB and the Registered User through registration.
+                                        If this user agreement is updated, external individuals with a user ID (external users) will be informed of
+                                        the changes by email two weeks in advance. By continuing to use the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}{' '}
+                                        registered users declare their agreement with the changes.
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        When registering, users are obliged to fill in mandatory fields truthfully and completely, to keep their data
-                                        up-to-date and secret and to protect data from access by third parties.
+                                        There is no entitlement to access the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} portal. TIB reserves the right
+                                        to refuse access or to block/delete it at its own discretion. In particular, a violation of this user
+                                        agreement, a legal obligation, an official order by TIB to block access, or any other behavior that gives rise
+                                        to the suspicion that the user is not suitable for using the system may lead to blocking/deletion.
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        Accounts may be terminated for cause by TIB. A cause can be a breach of the Terms of Use or these Special
-                                        Conditions or a legal obligation or official order for TIB to block the access or any other conduct, which
-                                        raises the suspicion that the user violates or will violate the Terms of Use, these Special Conditions or
-                                        other legal obligations also in the future.
+                                        All texts and files created by users in VDST are published under an open CC0 license{' '}
+                                        <a href="https://creativecommons.org/publicdomain/zero/1.0/)" style={{ color: theme.palette.primary.main }}>
+                                            (https://creativecommons.org/publicdomain/zero/1.0/))
+                                        </a>
+                                        .
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        TIB will terminate accounts at the request of the user in text form at any time and without undue delay. All
-                                        personal data in the user profile will be deleted without undue delay. Content created by users remains
-                                        published as long as the TIB does not delete this content or the user does not request its deletion, whereupon
-                                        the TIB will anonymise this content.
+                                        TIB will delete accounts and all personal data of the user profile upon request, provided there are no
+                                        statutory retention obligations. If the authorization to use expires, the user ID will be deleted and
+                                        pseudonymized. Contributions created under the user ID may be retained under the pseudonym.
+                                    </StyledImprintText>
+                                </li>
+                                <li>
+                                    <StyledImprintText>
+                                        If third parties gain knowledge of your access data, immediately notify TIB at Portale.IT@tib.eu. The user ID
+                                        will then be blocked and the password reset to prevent misuse by third parties.
                                     </StyledImprintText>
                                 </li>
                             </ul>
                         </li>
                         <li>
-                            <StyledLinkH5>{IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}</StyledLinkH5>
+                            <StyledLinkH5>Use</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
                                         {IS_VOCABULARY_INSTANCE
-                                            ? 'Registration is needed to create and modify content.'
+                                            ? 'The VDST system may only be used for the purposes for which the authorization to use was granted.'
                                             : 'Users can use the OCP service without registering. Registration is only necessary to access the functionalities reserved for registered users, as described above.'}
                                     </StyledImprintText>
                                 </li>
                                 <li>
-                                    <StyledImprintText>The source code is made available under the MIT License.</StyledImprintText>
-                                </li>
-                                <li>
                                     <StyledImprintText>
-                                        Registered Users confirm that published content does not infringe any third party rights (e.g. copyright,
-                                        rights of performers, personality and publicity rights, data protection). If others are involved in the
-                                        production, Registered Users confirm that all participants are aware of the content of this agreement and have
-                                        given their consent.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        Registered Users ensure that the published content does not violate applicable law or offend common decency,
-                                        in particular does not constitute a criminal offense and does not constitute an administrative offense (e.g.
-                                        infringement of copyright, trademark law, competition law) or none have offensive, discriminatory, racist,
-                                        pornographic or extremist content. In the event of a violation, Section 5 applies.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        If a user becomes aware of a violation of the law within the meaning of 3.3 or 3.4 he / she is obliged to
-                                        inform the TIB immediately.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        Registered Users will indemnify the TIB from all claims of other users or third parties that they assert
-                                        against the TIB due to infringement of their rights through content published by the respective Registered
-                                        User, if the respective user can be held responsible. The respective Registered User assumes the costs of an
-                                        appropriate legal defense of the TIB. This does not apply if the Registered User is not responsible for the
-                                        infringement. Users are obliged to provide all information necessary for the examination of the claims and a
-                                        defense in the event of a claim against the TIB truthfully and completely without further delay.
+                                        Users guarantee that published content does not violate applicable law or public policy, in particular that it
+                                        does not constitute a criminal offense or administrative offense or infringe upon the rights of third parties
+                                        (e.g., copyright, trademark, competition law), and that it does not contain insulting, discriminatory, racist,
+                                        pornographic, or extremist content.
                                     </StyledImprintText>
                                 </li>
                             </ul>
                         </li>
                         <li>
-                            <StyledLinkH5>Functionality of the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}</StyledLinkH5>
+                            <StyledLinkH5>Rights and Obligations of TIB</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content can be reused freely for any purpose users see fit, in
-                                        accordance with the CC0 License (5.2 of these Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}).
+                                        TIB assumes no liability that the service and its content will be available continuously, unchanged, and
+                                        completely at all times, nor that they are up-to-date and free of editorial or technical errors. No liability
+                                        is assumed for damages resulting from reliance on the content of the platform or its use.
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} provides programmatic access to the content (API). Creating and
-                                        editing, including deleting, existing content via the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} API is
-                                        reserved to Registered Users.
+                                        As a rule, TIB is only liable for damages caused by intent or gross negligence. In the event of injury to
+                                        life, body, or health, statutory provisions apply. Liability for damages resulting from the unauthorized use
+                                        of password-protected logins by third parties is not assumed.
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        TIB manually curates {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content, including metadata. In such
-                                        activities, TIB also resolves personal identifiers of creators in order to reduce the ambiguity of personal
-                                        names.
+                                        If there is concrete evidence of a violation of this user agreement, TIB is entitled to delete content,
+                                        restrict the use of the services, or block the affected external user. When choosing a measure, the legitimate
+                                        interests of the registered user will be taken into account, especially if there is evidence that the external
+                                        user is not responsible for the violation.
                                     </StyledImprintText>
                                 </li>
                             </ul>
                         </li>
                         <li>
-                            <StyledLinkH5>Rights and obligations of the TIB</StyledLinkH5>
+                            <StyledLinkH5>Data Protection Regulations</StyledLinkH5>
                             <ul className="terms-sublist">
                                 <li>
                                     <StyledImprintText>
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content created by Registered Users is licensed to TIB under the
-                                        licence CC0 1.0 Universal{' '}
-                                        <a
-                                            href="https://creativecommons.org/publicdomain/zero/1.0/deed.en"
-                                            style={{ color: theme.palette.primary.main }}
-                                        >
-                                            (CC0 1.0 Public Domain Dedication)
-                                        </a>
-                                        .
+                                        All users logged into the {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} system have access to the contributions of
+                                        all other users, including the names of the authors.
                                     </StyledImprintText>
                                 </li>
                                 <li>
                                     <StyledImprintText>
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} content is published by TIB under CC0 1.0 Universal{' '}
-                                        <a
-                                            href="https://creativecommons.org/publicdomain/zero/1.0/deed.en"
-                                            style={{ color: theme.palette.primary.main }}
-                                        >
-                                            (CC0 1.0 Public Domain Dedication)
-                                        </a>
-                                        .
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        The TIB assumes no liability that the service and its content are always uninterrupted, unchanged and
-                                        available in full, as well as being up-to-date and free from errors of an editorial or technical nature. No
-                                        liability is accepted for damage caused by trusting the content of the platform or its use.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        The TIB reserves the right to change the functionality, the appearance and these Special Conditions{' '}
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} at any time.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        The TIB is entitled to terminate its service at any time. In this case, the TIB reserves the right to delete
-                                        the content. However, this does not result in an obligation to delete the content.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        The TIB provides scientific information in all areas of engineering as well as chemistry, information
-                                        technology, mathematics and physics to the public. If content by Registered Users does not satisfy the quality
-                                        criteria TIB generally applies to scientific information, TIB may exclude the content from its services
-                                        without prior notice.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        In principle, the TIB is only liable for damage caused by intent or gross negligence. In case of injuries to
-                                        life, body or health statutory provisions apply.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        Liability for damage from unauthorized use of password-protected logins by third parties is not accepted.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        Insofar as liability is limited or excluded, this also applies in favor of executive employees (m / f),
-                                        representatives (m / f) and vicarious agents (m / f) of the TIB.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        If there are concrete indications of a violation of these Special Conditions{' '}
-                                        {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'}, the TIB is entitled to delete content, restrict the use of the
-                                        services or block the Registered User concerned. When choosing a measure, the legitimate interests of the
-                                        Registered User are taken into account, in particular whether there are indications that the Registered User
-                                        was not responsible for the violation.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        Content that contains a legal violation according to 3.3 or 3.4 may be blocked or deleted by the TIB.
-                                    </StyledImprintText>
-                                </li>
-                            </ul>
-                        </li>
-                        <li>
-                            <StyledLinkH5>Miscellaneous</StyledLinkH5>
-                            <ul className="terms-sublist">
-                                <li>
-                                    <StyledImprintText>
-                                        The usage relationship and these Special Conditions {IS_VOCABULARY_INSTANCE ? 'VDST' : 'OCP'} are subject to
-                                        German law.
-                                    </StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>The place of jurisdiction is Hannover.</StyledImprintText>
-                                </li>
-                                <li>
-                                    <StyledImprintText>
-                                        In the event of a dispute, the TIB endeavors to reach an amicable settlement.
+                                        When using the system, the principles of Art. 5 para. 1 DGSVO1 must be observed at all times. Personal data of
+                                        other persons may only be processed if the data subject has given consent or if permitted by statutory
+                                        regulations. The processing must be transparent to the data subject.{' '}
                                     </StyledImprintText>
                                 </li>
                             </ul>
