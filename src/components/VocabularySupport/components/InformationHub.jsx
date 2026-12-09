@@ -43,8 +43,8 @@ import { CommentContent } from './CommentEditor';
 import { deserializeMentions, getCommentAuthorName } from '../utils/CommentMentions';
 
 const SORT_BY_OPTIONS = Object.freeze({
-    RECENT_UPDATE: 'recent_update',
-    LATEST_UPDATE: 'latest_update',
+    NEWEST: 'newest',
+    OLDEST: 'oldest',
     ALPHABETICAL: 'alphabetical',
     ALPHABETICAL_REVERSE: 'alphabetical_reverse',
     MOST_VOTES: 'most_votes',
@@ -74,7 +74,7 @@ const InformationHub = ({ terms, discussions, mentionedUser, username, onTermSel
     const [selectedTermId, setSelectedTermId] = useState(null);
     const open = Boolean(anchorEl);
 
-    const [sortBy, setSortBy] = useState(SORT_BY_OPTIONS.RECENT_UPDATE);
+    const [sortBy, setSortBy] = useState(SORT_BY_OPTIONS.NEWEST);
 
     const isMobile = useMediaQuery(`(max-width: ${SMALL_SCREEN_WIDTH})`);
 
@@ -232,11 +232,11 @@ const InformationHub = ({ terms, discussions, mentionedUser, username, onTermSel
         result = filterByMentions(result);
         result = filterByDate(result);
         result = filterBySearch(result);
-
+        console.log(result);    
         switch (sortBy) {
-            case SORT_BY_OPTIONS.RECENT_UPDATE:
+            case SORT_BY_OPTIONS.NEWEST:
                 return result.sort((a, b) => getEffectiveModifiedDate(b) - getEffectiveModifiedDate(a));
-            case SORT_BY_OPTIONS.LATEST_UPDATE:
+            case SORT_BY_OPTIONS.OLDEST:
                 return result.sort((a, b) => getEffectiveModifiedDate(a) - getEffectiveModifiedDate(b));
             case SORT_BY_OPTIONS.ALPHABETICAL:
                 return result.sort((a, b) => a.label.localeCompare(b.label));
@@ -301,7 +301,7 @@ const InformationHub = ({ terms, discussions, mentionedUser, username, onTermSel
                                     fontSize: '0.75rem'
                                 }}
                             >
-                                {new Date(term.modified).toLocaleDateString() + ', ' + new Date(term.modified).toLocaleTimeString()}
+                                {new Date(getEffectiveModifiedDate(term)).toLocaleDateString() + ', ' + new Date(getEffectiveModifiedDate(term)).toLocaleTimeString()}
                             </Typography>
 
                             {term.hasVote && (
@@ -572,8 +572,8 @@ const InformationHub = ({ terms, discussions, mentionedUser, username, onTermSel
                                     variant="outlined"
                                     sx={{ minWidth: 200 }}
                                 >
-                                    <MenuItem value={SORT_BY_OPTIONS.RECENT_UPDATE}>Recently updated</MenuItem>
-                                    <MenuItem value={SORT_BY_OPTIONS.LATEST_UPDATE}>Latest updated</MenuItem>
+                                    <MenuItem value={SORT_BY_OPTIONS.NEWEST}>Newest</MenuItem>
+                                    <MenuItem value={SORT_BY_OPTIONS.OLDEST}>Oldest</MenuItem>
                                     <MenuItem value={SORT_BY_OPTIONS.ALPHABETICAL}>Alphabetical</MenuItem>
                                     <MenuItem value={SORT_BY_OPTIONS.ALPHABETICAL_REVERSE}>Alphabetical (Z to A)</MenuItem>
                                     <MenuItem value={SORT_BY_OPTIONS.MOST_VOTES}>Most votes</MenuItem>
