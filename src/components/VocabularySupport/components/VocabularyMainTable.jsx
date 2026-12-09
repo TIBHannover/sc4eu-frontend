@@ -1092,6 +1092,7 @@ const VocabularyMainTable = ({
             <MaterialUIPopUp
                 open={activeMUIPopUp === MaterialUIPopUpTypes.DISCUSSIONS}
                 onClose={() => setActiveMUIPopUp(null)}
+                fullHeight
                 message={
                     <InformationHub
                         terms={terms}
