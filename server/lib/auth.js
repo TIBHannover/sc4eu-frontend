@@ -27,7 +27,7 @@ function readLogin(req) {
 
 /** Role name of a user, e.g. "System Admin"; null if unknown. */
 export async function fetchUserRole(userId) {
-    const { status, data } = await callUpstreamJson('backend', { path: '/user/role/', query: { userId }, timeout: 5000 });
+    const { status, data } = await callUpstreamJson('fastapi', { path: '/user/role/', query: { userId }, timeout: 5000 });
     return status === 200 && typeof data === 'string' ? data : null;
 }
 
@@ -41,7 +41,7 @@ async function isDeactivated({ userId, bToken }) {
         return false;
     }
     try {
-        const { data } = await callUpstreamJson('backend', { path: '/users/header/', query: { userId, token: bToken }, timeout: 5000 });
+        const { data } = await callUpstreamJson('fastapi', { path: '/users/header/', query: { userId, token: bToken }, timeout: 5000 });
         if (isAccountDeactivated(data)) {
             activeUntil.delete(userId);
             return true;

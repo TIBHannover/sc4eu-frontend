@@ -3,7 +3,7 @@
 // Routes that need more than forwarding live in ../routes/*.js.
 //
 //   method, path    Express route (mounted under PUBLIC_PATH, e.g. /ocp)
-//   target          'backend' (Flask) | 'fastapi' | 'processing'
+//   target          'fastapi' | 'processing'
 //   to              upstream path, or (req) => path
 //   upstreamMethod  only if different from `method`
 //   query           (req) => upstream query params from the client request; anything else is dropped
@@ -38,7 +38,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/header',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/header/',
         identity: 'userId+token',
         auth: 'login',
@@ -48,7 +48,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/settings/',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/viewProfile/',
         identity: 'userId+token',
         auth: 'login',
@@ -58,7 +58,7 @@ export const proxyRoutes = [
     {
         method: 'PUT',
         path: '/user/updateSettings',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/viewProfile/',
         upstreamMethod: 'POST',
         identity: 'userId+token',
@@ -70,7 +70,7 @@ export const proxyRoutes = [
     {
         method: 'PUT',
         path: '/user/updateUserPassword',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/updatePassword/',
         upstreamMethod: 'POST',
         identity: 'userId+token',
@@ -86,7 +86,7 @@ export const proxyRoutes = [
         // profile of any user; the backend adds private fields only if the token belongs to that user
         method: 'GET',
         path: '/user/viewProfile/',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/viewProfile/',
         query: req => ({ userId: req.query.id }),
         identity: 'token',
@@ -98,7 +98,7 @@ export const proxyRoutes = [
         // self-service anonymization: the user id comes from the JWT, never from the client
         method: 'POST',
         path: '/user/anonymize',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/delete/',
         upstreamMethod: 'GET',
         body: () => undefined,
@@ -109,7 +109,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/projects',
-        target: 'backend',
+        target: 'fastapi',
         to: '/user/projects/',
         query: req => ({ userId: req.query.userId }),
         auth: { selfOr: ADMINS },
@@ -118,20 +118,11 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/projectsDetail',
-        target: 'backend',
+        target: 'fastapi',
         to: '/user/projectsDetail/',
         identity: 'userId',
         auth: 'login',
         errors: networkErrors({ error: 'Network error occurred in userProjectDetail' })
-    },
-    {
-        method: 'GET',
-        path: '/allowed_upload_of_ontologies',
-        target: 'backend',
-        to: '/allows_upload/',
-        identity: 'userId+token',
-        auth: 'login',
-        errors: { ...networkErrors({ result: false }), denied: { result: false } }
     },
 
     // ------------------------------------------------------------------ admin dashboard / user management
@@ -139,7 +130,7 @@ export const proxyRoutes = [
         // backend checks the role (requires_role) using the userId from the JWT
         method: 'GET',
         path: '/admin/dashboard',
-        target: 'backend',
+        target: 'fastapi',
         to: '/admin/dashboard/',
         identity: 'userId+token',
         auth: 'login',
@@ -148,7 +139,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/roles/all',
-        target: 'backend',
+        target: 'fastapi',
         to: '/roles/all/',
         identity: 'userId+token',
         auth: 'login',
@@ -157,7 +148,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/role',
-        target: 'backend',
+        target: 'fastapi',
         to: '/user/role/',
         query: req => ({ userId: req.query.userId }),
         auth: ADMINS,
@@ -166,7 +157,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/project/usersDetail',
-        target: 'backend',
+        target: 'fastapi',
         to: '/project/usersDetail/',
         query: req => ({ projectId: req.query.projectId }),
         auth: ADMINS,
@@ -175,7 +166,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/doesUserExist',
-        target: 'backend',
+        target: 'fastapi',
         to: '/user/doesUserExist/',
         query: req => ({ emailId: req.query.email }),
         auth: ADMINS,
@@ -184,7 +175,7 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/user/deleteUser',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/delete/',
         query: req => ({ userId: req.query.userId }),
         auth: [SYSTEM_ADMIN],
@@ -193,7 +184,7 @@ export const proxyRoutes = [
     {
         method: 'PUT',
         path: '/user/updateUserRole',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/updateUserRole/',
         upstreamMethod: 'POST',
         identity: 'userId+token',
@@ -205,7 +196,7 @@ export const proxyRoutes = [
         // @mention list in the vocabulary
         method: 'GET',
         path: '/users/all',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/all/',
         auth: 'login',
         errors: networkErrors(NETWORK_ERROR_OCCURRED)
@@ -214,52 +205,62 @@ export const proxyRoutes = [
         // recipients for "request Project Admin" e-mails
         method: 'GET',
         path: '/user/getAllSystemAdmin',
-        target: 'backend',
+        target: 'fastapi',
         to: '/users/getAllSystemAdmin/',
         auth: 'login',
         errors: { ...networkErrors(NETWORK_ERROR), empty: { error: 'Could not find system admin' } }
     },
     {
-        // backend quirk: GET with a JSON body
         method: 'PUT',
         path: '/project/addUser/',
-        target: 'backend',
+        target: 'fastapi',
         to: '/project/addUser/',
         upstreamMethod: 'GET',
         identity: 'userId',
+        query: req => ({ projectUuid: req.query.projectUuid, userUuid: req.query.userUuid }),
         auth: ADMINS,
         errors: { upstream: { error: 'Something went wrong in request' }, parse: { error: 'Something went wrong in response' } }
     },
     {
         method: 'PUT',
         path: '/project/unregisterUser/',
-        target: 'backend',
+        target: 'fastapi',
         to: '/project/unregisterUser/',
         upstreamMethod: 'GET',
         identity: 'userId',
+        query: req => ({ projectUuid: req.query.projectUuid, userUuid: req.query.userUuid }),
         auth: ADMINS,
         errors: { upstream: { error: 'Something went wrong in request' }, parse: { error: 'Something went wrong in response' } }
     },
 
     // ------------------------------------------------------------------ projects
-    { method: 'GET', path: '/projectIndex', target: 'backend', to: '/projectIndex/', auth: 'public' },
-    { method: 'POST', path: '/createProject', target: 'backend', to: '/create_new_project/', identity: 'userId+token', auth: ADMINS },
-    { method: 'POST', path: '/editProject', target: 'backend', to: '/edit_project/', identity: 'userId+token', auth: ADMINS },
-    { method: 'POST', path: '/deleteProject', target: 'backend', to: '/delete_project/', identity: 'userId+token', auth: ADMINS },
+    { method: 'GET', path: '/projectIndex', target: 'fastapi', to: '/projectIndex/', auth: 'public' },
+    { method: 'POST', path: '/createProject', target: 'fastapi', to: '/create_new_project/', identity: 'userId+token', auth: ADMINS },
+    { method: 'POST', path: '/editProject', target: 'fastapi', to: '/edit_project/', identity: 'userId+token', auth: ADMINS },
+    { method: 'POST', path: '/deleteProject', target: 'fastapi', to: '/delete_project/', identity: 'userId+token', auth: ADMINS },
 
     // ------------------------------------------------------------------ ontologies
     {
         method: 'GET',
         path: '/ontologyIndex',
-        target: 'backend',
+        target: 'fastapi',
         to: '/ontologyIndex/',
         query: req => ({ project_id: req.query.project_id }),
         auth: 'public'
     },
+        {
+        method: 'GET',
+        path: '/allowed_upload_of_ontologies',
+        target: 'fastapi',
+        to: '/allows_upload/',
+        identity: 'userId+token',
+        auth: 'login',
+        errors: { ...networkErrors({ result: false }), denied: { result: false } }
+    },
     {
         method: 'GET',
         path: '/getOntologyById',
-        target: 'backend',
+        target: 'fastapi',
         to: '/ontologyIndex/',
         query: req => ({ ontology_id: req.query.ontology_id }),
         auth: 'public'
@@ -267,15 +268,15 @@ export const proxyRoutes = [
     {
         method: 'GET',
         path: '/getOntologyGitdata',
-        target: 'backend',
+        target: 'fastapi',
         to: '/get_ontology_gitdata/',
         query: req => ({ ontology_id: req.query.ontology_id }),
         auth: 'public'
     },
     // any logged-in user may upload into Public projects
-    { method: 'POST', path: '/uploadOntology', target: 'backend', to: '/upload_ontology/', identity: 'userId+token', auth: 'login' },
-    { method: 'POST', path: '/updateOntology', target: 'backend', to: '/update_ontology/', identity: 'userId+token', auth: ADMINS },
-    { method: 'POST', path: '/deleteOntology', target: 'backend', to: '/delete_ontology/', identity: 'userId+token', auth: ADMINS },
+    { method: 'POST', path: '/uploadOntology', target: 'fastapi', to: '/upload_ontology/', identity: 'userId+token', auth: 'login' },
+    { method: 'POST', path: '/updateOntology', target: 'fastapi', to: '/update_ontology/', identity: 'userId+token', auth: ADMINS },
+    { method: 'POST', path: '/deleteOntology', target: 'fastapi', to: '/delete_ontology/', identity: 'userId+token', auth: ADMINS },
     { method: 'POST', path: '/initializeOntology', target: 'processing', to: '/initializeOntology/', auth: 'login', response: 'text' },
 
     // ------------------------------------------------------------------ vocabulary votes (FastAPI)

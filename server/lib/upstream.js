@@ -1,11 +1,10 @@
 // Minimal HTTP client for the internal upstream services.
-// node:http is used instead of fetch() because some backend endpoints expect a JSON body on GET.
+// node:http is used instead of fetch() so that a JSON body can be sent with any method.
 import http from 'node:http';
 import https from 'node:https';
 import { UPSTREAMS } from '../config.js';
 
 const DEFAULT_TIMEOUT_MS = {
-    backend: 120_000,
     fastapi: 120_000,
     processing: 300_000 // runs Java tools
 };
@@ -13,7 +12,7 @@ const DEFAULT_TIMEOUT_MS = {
 /**
  * Calls an upstream service.
  *
- * @param {'backend'|'fastapi'|'processing'} target
+ * @param {'fastapi'|'processing'} target
  * @param {object} options
  * @param {string} [options.method='GET']
  * @param {string} options.path      path starting with "/"
@@ -68,12 +67,3 @@ export async function callUpstreamJson(target, options) {
     return { ...response, data };
 }
 
-/** POSTs JSON to the Flask backend; resolves to the parsed body, or undefined if unreachable / not JSON. */
-export async function backendPost(path, json) {
-    try {
-        return (await callUpstreamJson('backend', { method: 'POST', path, json })).data;
-    } catch (error) {
-        console.error(`POST ${path}:`, error.message);
-        return undefined;
-    }
-}

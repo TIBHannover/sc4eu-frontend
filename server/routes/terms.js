@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { TERMS_VERSION } from '../config.js';
 import { isTermsAccepted, TERMS_NOT_ACCEPTED } from '../lib/terms.js';
 import { signLoginToken, verifyTermsToken } from '../lib/tokens.js';
-import { backendPost } from '../lib/upstream.js';
+import { callUpstreamJson } from '../lib/upstream.js';
 
 const EXPIRED = 'Your sign-in has expired or the terms and conditions have changed. Please sign in again.';
 const TRY_AGAIN = 'Something went wrong please try again after some time';
@@ -40,12 +40,20 @@ termsRouter.post('/auth/terms/accept', async (req, res) => {
 
     if (pending.action === 'register') {
         const { authType, email, displayName } = pending;
-        const user = await backendPost('/users/register/', { auth_type: authType, email, displayName, terms_version: TERMS_VERSION });
+        const user = (await callUpstreamJson('fastapi', {
+            method: 'POST',
+            path: '/users/register/',
+            json: { auth_type: authType, email, displayName, terms_version: TERMS_VERSION }
+        })).data;
         return res.json(user?.success ? { jwt: signLoginToken(user) } : { error: user?.error || TRY_AGAIN });
     }
 
     if (pending.action === 'accept') {
-        const result = await backendPost('/users/accept_terms/', { user_id: pending.userId, terms_version: TERMS_VERSION });
+        const result = (await callUpstreamJson('fastapi', {
+            method: 'POST',
+            path: '/users/accept_terms/',
+            json: { user_id: pending.userId, terms_version: TERMS_VERSION }
+        })).data;
         return res.json(
             result?.success ? { jwt: signLoginToken({ user_id: pending.userId, bToken: pending.bToken }) } : { error: result?.error || TRY_AGAIN }
         );

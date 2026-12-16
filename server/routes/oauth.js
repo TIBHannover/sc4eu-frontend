@@ -119,7 +119,7 @@ async function loginUser({ displayName, email }, provider) {
         throw new Error('The provider did not return an e-mail address');
     }
     const authType = `AUTH_${provider.toUpperCase()}`;
-    const { status, data } = await callUpstreamJson('backend', {
+    const { status, data } = await callUpstreamJson('fastapi', {
         method: 'POST',
         path: '/users/login/',
         json: { displayName, email, auth_type: authType, token: 'undefined' }

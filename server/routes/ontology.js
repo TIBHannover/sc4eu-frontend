@@ -26,7 +26,7 @@ ontologyRouter.get('/getJsonModelForId', async (req, res) => {
 
     let backend;
     try {
-        backend = await callUpstreamJson('backend', { path: '/ontologyIndex/', query: { ontology_id: ontologyId }, timeout: 5000 });
+        backend = await callUpstreamJson('fastapi', { path: '/ontologyIndex/', query: { ontology_id: ontologyId }, timeout: 5000 });
     } catch (error) {
         return res.status(500).json({ error: 'Failed to fetch from backend', details: error.message });
     }

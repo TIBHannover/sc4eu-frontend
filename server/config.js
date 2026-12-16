@@ -32,7 +32,6 @@ export const TERMS_VERSION = '1';
 
 /** Upstream services the proxy may talk to. */
 export const UPSTREAMS = {
-    backend: env.BACKEND_SERVER_URL,
     fastapi: env.BACKEND_FASTAPI_SERVER_URL,
     processing: env.PROCESSING_SERVER_URL
 };
