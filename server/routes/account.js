@@ -14,7 +14,7 @@ import {
     verifyEmailVerifyToken,
     verifyPasswordResetToken
 } from '../lib/tokens.js';
-import { backendPost, callUpstreamJson } from '../lib/upstream.js';
+import { callUpstreamJson } from '../lib/upstream.js';
 import deletionRequestHtml from '../templates/deletionRequest.js';
 import emailVerificationHtml from '../templates/emailVerification.js';
 import passwordResetHtml from '../templates/passwordReset.js';
@@ -29,7 +29,10 @@ const VERIFY_FAILED_MESSAGE =
 
 /** URL of an SPA page with query parameters, e.g. appUrl('EmailVerify', { success: true }). */
 const appUrl = (page, params) =>
-    `${PUBLIC_APP_URL}${page}?` + Object.entries(params).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&');
+    `${PUBLIC_APP_URL}${page}?` +
+    Object.entries(params)
+        .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+        .join('&');
 
 function sendVerificationMail({ userId, email, displayName, expiresIn }) {
     const link = `${PUBLIC_APP_URL}EmailVerify/${userId}/${signEmailVerifyToken(userId, expiresIn)}`;
@@ -44,14 +47,11 @@ accountRouter.post('/users/register', async (req, res) => {
     if (!isTermsAccepted(acceptTerms)) {
         return res.json({ error: TERMS_NOT_ACCEPTED });
     }
-    const user = await backendPost('/users/register/', {
-        displayName,
-        username,
-        password,
-        auth_type: 'AUTH_LOCAL',
-        token: 'undefined',
-        terms_version: TERMS_VERSION
-    });
+    const user = await callUpstreamJson('fastapi', {
+        method: 'POST',
+        path: '/users/register/',
+        json: { displayName, username, password, auth_type: 'AUTH_LOCAL', token: 'undefined', terms_version: TERMS_VERSION }
+    }).data;
     if (!user) {
         return res.json({ error: 'Could not register user' });
     }
@@ -65,7 +65,11 @@ accountRouter.post('/users/register', async (req, res) => {
 // E-mail login. Users who have not accepted the current terms get { termsToken } instead of { jwt }.
 accountRouter.post('/auth/email', async (req, res) => {
     const { username, password } = req.body;
-    const user = await backendPost('/users/login/', { username, password, auth_type: 'AUTH_LOCAL', token: 'undefined' });
+    const user = (await callUpstreamJson('fastapi', {
+        method: 'POST',
+        path: '/users/login/',
+        json: { username, password, auth_type: 'AUTH_LOCAL', token: 'undefined' }
+    })).data;
     if (!user) {
         return res.json(NETWORK_ERROR);
     }
@@ -88,14 +92,22 @@ accountRouter.get('/EmailVerify/:user_id/:token', async (req, res) => {
     if (!verifyEmailVerifyToken(token, userId)) {
         return res.redirect(appUrl('EmailVerify', { success: false, message: VERIFY_FAILED_MESSAGE }));
     }
-    const result = await backendPost('/users/edit_email_valid/', { uuid: userId });
+    const result = (await callUpstreamJson('fastapi', {
+        method: 'POST',
+        path: '/users/edit_email_valid/',
+        json: { uuid: userId }
+    })).data;
     const verified = result?.result === true;
     return res.redirect(appUrl('EmailVerify', { success: verified, message: verified ? 'Email verified successfully' : 'Something went wrong' }));
 });
 
 accountRouter.post('/user/forgotPassword', async (req, res) => {
     const { email_address: email } = req.body;
-    const user = await backendPost('/users/email_exists/', { email_address: email });
+    const user = (await callUpstreamJson('fastapi', {
+        method: 'POST',
+        path: '/users/email_exists/',
+        json: { email_address: email }
+    })).data;
     if (!user) {
         return res.json({ success: false, message: TRY_AGAIN });
     }
@@ -130,7 +142,11 @@ accountRouter.post('/user/setNewPassword', async (req, res) => {
             message: 'The password reset link is invalid, expired or has already been used. Please request a new one.'
         });
     }
-    const result = await backendPost('/users/set_new_password/', { user_id: reset.userId, password });
+    const result = (await callUpstreamJson('fastapi', {
+        method: 'POST',
+        path: '/users/set_new_password/',
+        json: { user_id: reset.userId, password }
+    })).data;
     if (!result) {
         return res.json({ success: false, message: 'something went wrong please try again after some time' });
     }
@@ -146,8 +162,8 @@ accountRouter.post('/auth/projectAccessEmail', requireLogin(), async (req, res) 
     const { projectAdminEmail, emailSubject, emailContent } = req.body;
     try {
         const [{ data: admins }, { data: profile }] = await Promise.all([
-            callUpstreamJson('backend', { path: '/users/getAllSystemAdmin/' }),
-            callUpstreamJson('backend', { path: '/users/viewProfile/', query: { userId: req.auth.userId, token: req.auth.bToken } })
+            callUpstreamJson('fastapi', { path: '/users/getAllSystemAdmin/' }),
+            callUpstreamJson('fastapi', { path: '/users/viewProfile/', query: { userId: req.auth.userId, token: req.auth.bToken } })
         ]);
         const adminEmails = new Set((Array.isArray(admins) ? admins : []).map(admin => admin.email_address));
         const to = [projectAdminEmail].flat().filter(email => adminEmails.has(email));
@@ -165,13 +181,13 @@ accountRouter.post('/auth/projectAccessEmail', requireLogin(), async (req, res) 
 
 /** E-mail addresses of all System Admins. */
 async function getSystemAdminEmails() {
-    const { data: admins } = await callUpstreamJson('backend', { path: '/users/getAllSystemAdmin/' });
+    const { data: admins } = await callUpstreamJson('fastapi', { path: '/users/getAllSystemAdmin/' });
     return (Array.isArray(admins) ? admins : []).map(admin => admin.email_address).filter(Boolean);
 }
 
 /** Profile of the logged-in user (identity from the login JWT). */
 async function getOwnProfile(auth) {
-    const { data } = await callUpstreamJson('backend', { path: '/users/viewProfile/', query: { userId: auth.userId, token: auth.bToken } });
+    const { data } = await callUpstreamJson('fastapi', { path: '/users/viewProfile/', query: { userId: auth.userId, token: auth.bToken } });
     return data?.user;
 }
 
@@ -192,7 +208,7 @@ accountRouter.post('/user/requestDeletion', requireLogin(), async (req, res) => 
             return res.json(failed); // nothing changed: the user can try again
         }
 
-        const { data } = await callUpstreamJson('backend', { method: 'POST', path: '/users/request_deletion/', json: { userId: req.auth.userId } });
+        const { data } = await callUpstreamJson('fastapi', { method: 'POST', path: '/users/request_deletion/', json: { userId: req.auth.userId } });
         if (!data?.success) {
             return res.json(failed);
         }

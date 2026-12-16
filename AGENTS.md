@@ -24,7 +24,7 @@ If the path does not match, every request fails with `Cannot GET /` (nginx remov
 
 ## Server (`server/`)
 
-The Python backend (Flask + FastAPI) and the processing service have **no authentication of their own** and must not be exposed publicly. The Express server is the security boundary: it verifies the login JWT, checks roles, and passes the user's identity (`userId`, `token` = backend bToken) taken from the JWT — never from the client.
+The Python backend (FastAPI) and the processing service have **no authentication of their own** and must not be exposed publicly. The Express server is the security boundary: it verifies the login JWT, checks roles, and passes the user's identity (`userId`, `token` = backend bToken) taken from the JWT — never from the client.
 
 | Path | Purpose |
 |---|---|
@@ -36,7 +36,7 @@ The Python backend (Flask + FastAPI) and the processing service have **no authen
 | `lib/auth.js` | `requireLogin`, `requireRole`, `authMiddleware` |
 | `lib/terms.js` | Terms gate: a login JWT only for users who accepted the current `TERMS_VERSION`, otherwise a terms token |
 | `lib/tokens.js` | All JWTs; each has a `purpose` (`login`, `email-verify`, `password-reset`, `terms`) so they are not interchangeable |
-| `lib/upstream.js` | HTTP client for the backend services (`node:http`; some backend GET endpoints need a JSON body) |
+| `lib/upstream.js` | HTTP client for the backend services (`node:http`) |
 
 Error responses keep the historical API contract: HTTP 200 with `{ "error": ... }` (missing token: `{"error":"No Token Provided"}`).
 
@@ -135,7 +135,7 @@ React env vars must be prefixed `REACT_APP_`. They are injected at **build time*
 
 Key root `.env` vars: `REACT_APP_PUBLIC_URL`, `REACT_APP_EXPRESS_BACKEND_URL`, `REACT_APP_API_URL`, `REACT_APP_DISABLE_REGISTER_AND_OAUTH`.
 
-Key `server/.env` vars: OAuth credentials (GitHub, GitLab, Google, SAP, LinkedIn), `JWT_SECRET`, `APPLICATION_PORT`, `CALLBACK_URL`, `REDIRECT_URL`, `BACKEND_SERVER_URL`, `BACKEND_FASTAPI_SERVER_URL`, `PROCESSING_SERVER_URL`, `MAIL_*`. `server/.env` is loaded with `process.loadEnvFile`; variables already set (docker compose) take precedence.
+Key `server/.env` vars: OAuth credentials (GitHub, GitLab, Google, SAP, LinkedIn), `JWT_SECRET`, `APPLICATION_PORT`, `CALLBACK_URL`, `REDIRECT_URL`, `BACKEND_FASTAPI_SERVER_URL`, `PROCESSING_SERVER_URL`, `MAIL_*`. `server/.env` is loaded with `process.loadEnvFile`; variables already set (docker compose) take precedence.
 
 ## CI
 

@@ -113,11 +113,7 @@ export const unregisterUserFromProject = (projectUUID, userUUID) => {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': `${process.env.REACT_APP_EXPRESS_BACKEND_URL}`
     };
-    const data = {
-        projectUUID: projectUUID,
-        userUUID: userUUID
-    };
-    return submitPutRequest(URL_UNREGISTER_USER_FROM_PROJECT, headers, data);
+    return submitPutRequest(`${URL_UNREGISTER_USER_FROM_PROJECT}/?projectUuid=${projectUUID}&userUuid=${userUUID}`, headers);
 };
 
 export const addUserToProject = (projectUUID, userUUID) => {
@@ -125,11 +121,7 @@ export const addUserToProject = (projectUUID, userUUID) => {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': `${process.env.REACT_APP_EXPRESS_BACKEND_URL}`
     };
-    const data = {
-        projectUUID: projectUUID,
-        userUUID: userUUID
-    };
-    return submitPutRequest(URL_ADD_USER_TO_PROJECT, headers, data);
+    return submitPutRequest(`${URL_ADD_USER_TO_PROJECT}/?projectUuid=${projectUUID}&userUuid=${userUUID}`, headers);
 };
 
 export const anonymizeOwnProfile = () => {
