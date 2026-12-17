@@ -298,10 +298,14 @@ class LoginViaEmail extends Component {
                                                 </Link>
                                             </p>
                                         </div>
-                                        <hr className="mt-0 mb-2" />
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '20px' }}>
-                                            {this.renderOAuthButtons(theme)}
-                                        </div>
+                                        {instance.features.oauthLogin && (
+                                            <>
+                                                <hr className="mt-0 mb-2" />
+                                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '20px' }}>
+                                                    {this.renderOAuthButtons(theme)}
+                                                </div>
+                                            </>
+                                        )}
                                         <div style={{ textAlign: 'center', marginTop: '20px', color: theme.palette.text.primary }}>
                                             <hr
                                                 style={{
@@ -392,7 +396,7 @@ class LoginViaEmail extends Component {
                                         style={{
                                             maxWidth: '700px',
                                             width: '100%',
-                                            fontFamily: fontStyled.fontFamily,
+                                            fontFamily: fontStyled.fontFamily
                                         }}
                                         isOpen={this.state.signupModal}
                                         toggle={this.props.toggleAuthDialog}
@@ -402,16 +406,22 @@ class LoginViaEmail extends Component {
                                         <ModalBody>
                                             <div className="container">
                                                 <Form onSubmit={this.handleSubmit}>
-                                                    <Typography variant="h6">Register with</Typography>
-                                                    <Typography variant="body1">
-                                                        After signing in with the provider you will be asked to accept the terms and conditions.
-                                                    </Typography>
-                                                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
-                                                        {this.renderOAuthButtons(theme, 'Register')}
-                                                    </div>
-                                                    <Typography variant="body1" style={{ textAlign: 'center', margin: '20px 0' }}>
-                                                        OR register with e-mail
-                                                    </Typography>
+                                                    {instance.features.oauthLogin && (
+                                                        <>
+                                                            <Typography variant="h6">Register with</Typography>
+                                                            <Typography variant="body1">
+                                                                After signing in with the provider you will be asked to accept the terms and
+                                                                conditions.
+                                                            </Typography>
+                                                            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
+                                                                {this.renderOAuthButtons(theme, 'Register')}
+                                                            </div>
+                                                            <Typography variant="body1" style={{ textAlign: 'center', margin: '20px 0' }}>
+                                                                OR register with e-mail
+                                                            </Typography>
+                                                        </>
+                                                    )}
+
                                                     <FormGroup row>
                                                         <Label for="displayName" sm={2}>
                                                             Name

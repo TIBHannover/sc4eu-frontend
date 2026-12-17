@@ -14,7 +14,8 @@ const config = {
         mpc: true,
         eurostat: true,
         partners: true,
-        sapLogin: true
+        sapLogin: true,
+        oauthLogin: true
     },
 
     /** Sections of the documentation page, in the order they appear. See src/pages/Documentation.js. */

@@ -14,7 +14,8 @@ const config = {
         mpc: false,
         eurostat: false,
         partners: false,
-        sapLogin: false
+        sapLogin: false,
+        oauthLogin: false
     },
     documentationGroups: ['vocabulary'],
     newTermsDays: 1,
