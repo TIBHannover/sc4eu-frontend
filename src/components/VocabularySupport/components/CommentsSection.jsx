@@ -691,6 +691,14 @@ const CommentsSection = ({ user, resourceId, comments: termComments, handleSaveD
         setComments(termComments);
     }, [termComments]);
 
+    const listRef = useRef(null);
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        if (list) {
+            list.scrollTop = list.scrollHeight;
+        }
+    }, []);
+
     const [users, setUsers] = useState([]);
     const [collapsedIds, setCollapsedIds] = useState(() => new Set());
 
@@ -841,7 +849,7 @@ const CommentsSection = ({ user, resourceId, comments: termComments, handleSaveD
                 <hr style={dividerStyle} />
             </Box>
 
-            <List sx={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
+            <List ref={listRef} sx={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
                 {tree.length === 0 && (
                     <Box
                         sx={{
