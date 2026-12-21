@@ -106,7 +106,7 @@ export function usePushNotifications(user) {
         setSubscription(null);
     }, [subscription]);
 
-    // terms: [{ identifier, label }]; one notification is sent for all of them
+    // terms: [{ identifier, label }]
     const notifyTermUpdate = async (terms, payload) => {
         const term_label = terms[0].label;
         let notification_title = `Term ${term_label} has been added!`;

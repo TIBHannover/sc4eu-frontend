@@ -97,6 +97,7 @@ const VocabularyMainTable = ({
     const [selectedTerm, setSelectedTerm] = useState(null);
     const [termComments, setTermComments] = useState([]);
     const [openCreateModal, setOpenCreateModal] = useState(false);
+    const [pendingNewTerms, setPendingNewTerms] = useState([]);
     const [editMode, setEditMode] = useState(false);
     const [activeMUIPopUp, setActiveMUIPopUp] = useState(null);
     const [activeView, setActiveView] = useState(VOCABULARY_VIEWS.MAIN);
@@ -657,29 +658,63 @@ const VocabularyMainTable = ({
     );
 
     const handleCreateTerm = async ({ values, table }) => {
-        const uuid = crypto.randomUUID();
-        const newValidationErrors = validateTerm(values);
-        if (Object.values(newValidationErrors).some(Boolean)) {
-            setValidationErrors(newValidationErrors);
-            return;
+        if (values) {
+            const newValidationErrors = validateTerm(values);
+            if (Object.values(newValidationErrors).some(Boolean)) {
+                setValidationErrors(newValidationErrors);
+                return;
+            }
         }
         setValidationErrors({});
-        values.identifier = uuid;
-        await createTerm(values);
-        const newDiscussion = { resourceId: uuid, comments: [] };
-        await createDiscussion(newDiscussion);
-        const payload = { header: `Create term ${uuid}` };
+        const newTerms = [...pendingNewTerms.map(pending => pending.term), ...(values ? [values] : [])].map(term => ({
+            ...term,
+            identifier: crypto.randomUUID()
+        }));
+        for (const term of newTerms) {
+            await createTerm(term);
+            await createDiscussion({ resourceId: term.identifier, comments: [] });
+        }
+        const payload =
+            newTerms.length === 1
+                ? { header: `Create term ${newTerms[0].identifier}` }
+                : { header: `Create ${newTerms.length} terms`, body: newTerms.map(term => `${term.identifier} ${term.label}`).join('\n') };
         await commitTermChanges(queryClient, payload);
-        await notifyTermUpdate(uuid, values.label, payload);
-        notSavedAddedTermsIdsRef.current.push(uuid);
+        await notifyTermUpdate(newTerms, { header: 'Create terms' });
+        newTerms.forEach(term => notSavedAddedTermsIdsRef.current.push(term.identifier));
+        setPendingNewTerms([]);
         table.setCreatingRow(null);
         setOpenCreateModal(false);
+    };
+
+    /** Queues the term of the form and opens an empty form for the next one. */
+    const handleAddAnotherTerm = pendingTerm => {
+        setPendingNewTerms(prev => [...prev, pendingTerm]);
+        handleCreateRow();
+    };
+
+    // The same term can exist in several versions of an ontology (envo, envo2021, ...), so one term is identified by ontologyId + iri.
+    const isSameTerminologyTerm = (a, b) => a.ontologyId === b.ontologyId && a.iri === b.iri;
+
+    /** A term of the terminology service is added to the list on the first click and removed on the second one. */
+    const handleTogglePendingTerm = clickedTerm => {
+        setPendingNewTerms(prevList => {
+            const isAlreadyInList = prevList.some(pending => isSameTerminologyTerm(pending, clickedTerm));
+            if (isAlreadyInList) {
+                return prevList.filter(pending => !isSameTerminologyTerm(pending, clickedTerm));
+            }
+            return [...prevList, clickedTerm];
+        });
+    };
+
+    const handleRemovePendingTerm = indexToRemove => {
+        setPendingNewTerms(prevList => prevList.filter((pending, index) => index !== indexToRemove));
     };
 
     const handleCancelCreateTerm = () => {
         if (table.getState().creatingRow) {
             table.setCreatingRow(null);
         }
+        setPendingNewTerms([]);
         setOpenCreateModal(false);
     };
 
@@ -826,6 +861,10 @@ const VocabularyMainTable = ({
                 openCreateModal && (
                     <CreateNewTerm
                         displayType={'create'}
+                        pendingTerms={pendingNewTerms}
+                        onAddAnother={handleAddAnotherTerm}
+                        onRemovePending={handleRemovePendingTerm}
+                        onTogglePending={handleTogglePendingTerm}
                         table={table}
                         row={row}
                         internalEditComponents={editableComponents}

@@ -160,7 +160,7 @@ const ExpandedRow = ({ term, currentUser, updateTerm, editMode, termComments, ha
         let { name, value } = e.target;
         if (name.startsWith('altLabel')) {
             const index = Number.parseInt(name.split('-')[1], 10);
-            const altLabels = updatedTerm.altLabel ? updatedTerm.altLabel.split(',') : ['']
+            const altLabels = updatedTerm.altLabel ? updatedTerm.altLabel.split(',') : [''];
             altLabels[index] = value;
             value = altLabels.join(',');
             setUpdatedTerm({ ...updatedTerm, altLabel: value, modified: new Date().toISOString() });
@@ -188,10 +188,10 @@ const ExpandedRow = ({ term, currentUser, updateTerm, editMode, termComments, ha
         const termBeforeChange = cachedTerms.find(term => term.identifier === termToSave.identifier);
         const changes = generateChangedValues(termBeforeChange, termToSave);
         const payload = { header: `Update term ${termToSave.identifier}`, body: changes };
-        
+
         await updateTerm(termToSave);
         await commitTermChanges(queryClient, payload);
-        await notifyTermUpdate(termToSave.identifier, termBeforeChange.label, payload)
+        await notifyTermUpdate([{ identifier: termToSave.identifier, label: termBeforeChange.label }], payload);
         setEditMode(false);
     };
 

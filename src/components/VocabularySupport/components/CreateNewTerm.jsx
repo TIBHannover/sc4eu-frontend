@@ -5,6 +5,7 @@ import {
     Autocomplete,
     Box,
     Button,
+    Chip,
     Dialog,
     DialogActions,
     DialogContent,
@@ -18,7 +19,7 @@ import {
     Tabs,
     TextField,
     Typography,
-    useTheme,
+    useTheme
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
@@ -27,12 +28,22 @@ import SearchIcon from '@mui/icons-material/Search';
 
 import { getAutoCompleteResult, getJumpToResult } from '../VocabularySearch/api/search';
 
-const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handleCreateTerm, handleCancelCreateTerm }) => {
+const CreateNewTerm = ({
+    displayType,
+    table,
+    row,
+    internalEditComponents,
+    handleCreateTerm,
+    handleCancelCreateTerm,
+    pendingTerms = [],
+    onAddAnother,
+    onRemovePending,
+    onTogglePending
+}) => {
     const theme = useTheme();
     const [autoCompleteResults, setAutoCompleteResults] = useState([]);
     const [jumpToResults, setJumpToResults] = useState([]);
     const [altLabelsList, setAltLabelsList] = useState(Array.isArray(row?.original?.altLabel) ? row.original.altLabel : ['']);
-    const [selectedTerm, setSelectedTerm] = useState(null);
     const [activeTab, setActiveTab] = useState(0);
     const [errors, setErrors] = useState({ label: '', description: '' });
 
@@ -50,7 +61,7 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
         }
     };
 
-    const handleAddTermFromTerminology = async value => {
+    const buildTermFromTerminology = value => {
         let termDescription = 'Not Available';
         if (value.definition?.[0]) {
             if (typeof value.definition[0] === 'object') {
@@ -60,7 +71,7 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
             }
         }
         const url = `${process.env.REACT_APP_TS_ONTOLOGIES_URL}${encodeURIComponent(value.ontologyId)}/terms?iri=${encodeURIComponent(value.iri)}`;
-        const termFromTerminology = {
+        return {
             label: value.label[0],
             id: value.iri,
             description: termDescription,
@@ -69,11 +80,6 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
             created: new Date().toLocaleDateString('en-CA'),
             modified: new Date().toISOString()
         };
-        await handleCreateTerm({ values: termFromTerminology, table: table });
-    };
-
-    const handleSelectTerm = term => {
-        setSelectedTerm(term);
     };
 
     const validateForm = () => {
@@ -93,38 +99,48 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
         return !newErrors.label && !newErrors.description;
     };
 
+    const getFormTerm = () => {
+        const allCells = row.getAllCells();
+        const tableCells = allCells.filter(cell => cell.column.id !== 'mrt-row-expand' && cell.column.id !== 'mrt-row-actions');
+        const newTerm = tableCells.reduce((acc, cell) => {
+            acc[cell.column.id] = cell.getValue();
+            return acc;
+        }, {});
+        return {
+            ...newTerm,
+            status: 'draft',
+            altLabel: altLabelsList.join(', ')
+        };
+    };
+
+    const isFormEmpty = () => !row.getValue('label') && !row.getValue('description');
+
     const handleSave = async () => {
-        if (activeTab === 0 && selectedTerm) {
-            // If a term is selected from search results, use it
-            await handleAddTermFromTerminology(selectedTerm);
-            handleCancelCreateTerm(table); // Close the dialog after saving
-        } else if (activeTab === 1) {
-            // Creating/editing a new term
-            if (validateForm()) {
-                const allCells = row.getAllCells();
-                const tableCells = allCells.filter(cell => cell.column.id !== 'mrt-row-expand' && cell.column.id !== 'mrt-row-actions');
-
-                const newTerm = tableCells.reduce((acc, cell) => {
-                    acc[cell.column.id] = cell.getValue();
-                    return acc;
-                }, {});
-
-                const newTermWithAltLabel = {
-                    ...newTerm,
-                    status: 'draft',
-                    altLabel: altLabelsList.join(', ')
-                };
-
-                if (displayType === 'create') {
-                    await handleCreateTerm({ values: newTermWithAltLabel, table });
-                } else if (displayType === 'edit') {
-                    await handleCreateTerm({
-                        values: { ...row.original, ...newTermWithAltLabel },
-                        table
-                    });
+        if (displayType === 'create') {
+            // terms picked/added before, plus the one in the form if the user started filling it
+            let formTerm = null;
+            if (!(pendingTerms.length > 0 && isFormEmpty())) {
+                if (!validateForm()) {
+                    setActiveTab(1);
+                    return;
                 }
-                handleCancelCreateTerm(table); // Close the dialog after saving
+                formTerm = getFormTerm();
             }
+            await handleCreateTerm({ values: formTerm, table });
+            handleCancelCreateTerm(table); // Close the dialog after saving
+        } else if (validateForm()) {
+            await handleCreateTerm({ values: { ...row.original, ...getFormTerm() }, table });
+            handleCancelCreateTerm(table);
+        }
+    };
+
+    /** Moves the term of the form into the list and opens an empty form. */
+    const handleAddToList = () => {
+        if (validateForm()) {
+            onAddAnother({ term: getFormTerm() });
+            // the parent opens a new empty row; reset what is kept in this component
+            setAltLabelsList(['']);
+            setErrors({ label: '', description: '' });
         }
     };
 
@@ -158,10 +174,9 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
     };
 
     let saveButtonText = 'Save';
-    if (activeTab === 0 && selectedTerm) {
-        saveButtonText = 'Add Selected Term';
-    } else if (displayType === 'create') {
-        saveButtonText = 'Create';
+    if (displayType === 'create') {
+        const count = pendingTerms.length + (pendingTerms.length === 0 || !isFormEmpty() ? 1 : 0);
+        saveButtonText = count > 1 ? `Create ${count} terms` : 'Create';
     }
 
     return (
@@ -185,6 +200,29 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
                 </IconButton>
             </DialogTitle>
             <DialogContent>
+                {displayType === 'create' && pendingTerms.length > 0 && (
+                    <Box sx={{ mb: 2 }}>
+                        <Typography variant="subtitle2" gutterBottom>
+                            Terms to be created ({pendingTerms.length}):
+                        </Typography>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                            {pendingTerms.map((pending, index) => (
+                                <Chip
+                                    key={index}
+                                    label={
+                                        <>
+                                            {pending.term.label}
+                                            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                                                ({pending.ontologyId ?? 'manual'})
+                                            </Typography>
+                                        </>
+                                    }
+                                    onDelete={() => onRemovePending(index)}
+                                />
+                            ))}
+                        </Box>
+                    </Box>
+                )}
                 <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 2 }}>
                     <Tab label="Search Existing Terms" />
                     <Tab label="Define New Term" />
@@ -235,9 +273,17 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
                                 <List>
                                     {jumpToResults.map(result => (
                                         <ListItemButton
-                                            key={result.ori}
-                                            selected={selectedTerm && selectedTerm.iri === result.iri}
-                                            onClick={() => handleSelectTerm(result)}
+                                            key={`${result.ontologyId}:${result.iri}`}
+                                            selected={pendingTerms.some(
+                                                pending => pending.ontologyId === result.ontologyId && pending.iri === result.iri
+                                            )}
+                                            onClick={() =>
+                                                onTogglePending({
+                                                    term: buildTermFromTerminology(result),
+                                                    ontologyId: result.ontologyId,
+                                                    iri: result.iri
+                                                })
+                                            }
                                         >
                                             <ListItemText
                                                 primary={result.label[0]}
@@ -325,6 +371,18 @@ const CreateNewTerm = ({ displayType, table, row, internalEditComponents, handle
                 >
                     Cancel
                 </Button>
+                {displayType === 'create' && activeTab === 1 && (
+                    <Button
+                        onClick={handleAddToList}
+                        sx={{
+                            backgroundColor: theme.palette.secondary.main,
+                            color: theme.palette.secondary.contrastText,
+                            '&:hover': { backgroundColor: `${theme.palette.secondary.main}1A`, color: theme.palette.secondary.contrastText }
+                        }}
+                    >
+                        Add to List
+                    </Button>
+                )}
                 <Button
                     onClick={handleSave}
                     variant="contained"
@@ -348,7 +406,11 @@ CreateNewTerm.propTypes = {
     handleCreateTerm: PropTypes.func.isRequired,
     displayType: PropTypes.string.isRequired,
     setOpenCreateModal: PropTypes.func.isRequired,
-    handleCancelCreateTerm: PropTypes.func.isRequired
+    handleCancelCreateTerm: PropTypes.func.isRequired,
+    pendingTerms: PropTypes.array,
+    onAddAnother: PropTypes.func,
+    onRemovePending: PropTypes.func,
+    onTogglePending: PropTypes.func
 };
 
 export default CreateNewTerm;
