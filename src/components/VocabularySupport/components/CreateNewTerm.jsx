@@ -28,6 +28,9 @@ import SearchIcon from '@mui/icons-material/Search';
 
 import { getAutoCompleteResult, getJumpToResult } from '../VocabularySearch/api/search';
 
+// Labels and definitions are plain strings, or objects { value, axioms, ... } when the terminology service attaches annotations to them
+const getText = value => (typeof value === 'object' && value !== null ? value.value : value);
+
 const CreateNewTerm = ({
     displayType,
     table,
@@ -62,17 +65,10 @@ const CreateNewTerm = ({
     };
 
     const buildTermFromTerminology = value => {
-        let termDescription = 'Not Available';
-        if (value.definition?.[0]) {
-            if (typeof value.definition[0] === 'object') {
-                termDescription = value.definition[0].value;
-            } else {
-                termDescription = value.definition[0];
-            }
-        }
+        const termDescription = getText(value.definition?.[0]) || 'Not Available';
         const url = `${process.env.REACT_APP_TS_ONTOLOGIES_URL}${encodeURIComponent(value.ontologyId)}/terms?iri=${encodeURIComponent(value.iri)}`;
         return {
-            label: value.label[0],
+            label: getText(value.label[0]),
             id: value.iri,
             description: termDescription,
             seeAlso: `url:${url}`,
@@ -286,11 +282,11 @@ const CreateNewTerm = ({
                                             }
                                         >
                                             <ListItemText
-                                                primary={result.label[0]}
+                                                primary={getText(result.label[0])}
                                                 secondary={
                                                     <React.Fragment>
                                                         <Typography variant="body2" color="text.secondary">
-                                                            {result.definition?.[0]?.value || result.definition?.[0]}
+                                                            {getText(result.definition?.[0])}
                                                         </Typography>
                                                         <Typography variant="caption" color="text.secondary">
                                                             {result.ontologyId} - {result.iri}
