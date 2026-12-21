@@ -15,10 +15,11 @@ import {
     useTheme,
     GlobalStyles
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { ThumbUpOutlined, ThumbUp, ThumbDownOutlined, ThumbDown, BackHandOutlined, BackHand } from '@mui/icons-material';
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import PropTypes from 'prop-types';
 import { getTermVotes, updateExpertDecision } from '../../../network/TermVoteCalls';
 import UserAvatar from '../../ReusableComponents/UserAvatar';
@@ -72,7 +73,6 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
         voteCard: {
             p: 2,
             borderRadius: 1,
-            mb: 3,
             border: '1px solid',
             borderColor: theme.palette.divider,
             backgroundColor: theme.palette.background.default
@@ -115,7 +115,7 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
             top: 20,
             display: 'flex',
             flexDirection: 'column',
-            gap: 3
+            gap: 2
         }
     };
 
@@ -134,18 +134,42 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
     };
 
     return (
-        <Box sx={{ p: 1.5, flex: '1 1 auto', display: 'flex', flexDirection: 'column', minHeight: 0, overflowY: 'auto' }}>
+        <Box
+            sx={{
+                p: 1.5,
+                flex: '1 1 auto',
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+                overflowY: 'auto',
+                // slightly larger text for everything except the term label and description (they set their own sizes)
+                '& .MuiTypography-subtitle1': { fontSize: '1.15rem' },
+                '& .MuiTypography-body2': { fontSize: '1rem' },
+                '& .MuiTypography-caption': { fontSize: '0.875rem' },
+                '& .MuiFormControlLabel-label': { fontSize: '1.1rem' },
+                '& .MuiInputBase-input, & .MuiInputLabel-root': { fontSize: '1.05rem' },
+                '& .MuiButton-root': { fontSize: '0.95rem' }
+            }}
+        >
             <Grid container spacing={2}>
                 <Grid item xs={12}>
                     <Box sx={{ mb: 2 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <Typography variant="h5" gutterBottom sx={{ fontWeight: 'bold', mb: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+                            <Box sx={{ minWidth: 0 }}>
+                                <Typography
+                                    variant="overline"
+                                    component="div"
+                                    sx={{ fontWeight: 700, letterSpacing: 1, lineHeight: 1.5, color: theme.palette.text.secondary }}
+                                >
+                                    Vote on term
+                                </Typography>
+                                <Typography
+                                    variant="h4"
+                                    component="h1"
+                                    sx={{ fontWeight: 700, lineHeight: 1.2, color: theme.palette.primary.main, overflowWrap: 'anywhere' }}
+                                >
                                     {term.label}
                                 </Typography>
-                                <Tooltip title={<Typography fontSize={14}>By agreeing, you confirm that the term's data, description and definition are well described and ready to be present in the vocabulary</Typography>}>
-                                    <InfoOutlinedIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-                                </Tooltip>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
                                 <Tooltip title="Copy URL of this consensus into a clipboard for easy sharing">
@@ -183,22 +207,38 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                                     background: 'none',
                                     border: 'none',
                                     padding: 0,
+                                    marginLeft: 4,
                                     cursor: 'pointer',
-                                    fontWeight: 500
+                                    fontWeight: 600,
+                                    textDecoration: 'underline'
                                 }
                             }}
                         />
                         <Box
                             sx={{
-                                backgroundColor: theme.palette.background.default,
-                                borderLeft: `4px solid ${theme.palette.secondary.main}`,
+                                backgroundColor: alpha(theme.palette.secondary.main, 0.08),
+                                border: `1px solid ${alpha(theme.palette.secondary.main, 0.35)}`,
+                                borderLeft: `6px solid ${theme.palette.secondary.main}`,
                                 borderRadius: 1,
-                                p: 1.5,
-                                mb: 1.5
+                                p: 2
                             }}
                         >
-                            <Typography variant="body1" component="div" sx={{ color: theme.palette.text.primary, lineHeight: 1.5 }}>
-                                <ClampLines text={term.description} id="custom" lines={3} />
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
+                                <ArticleOutlinedIcon fontSize="small" sx={{ color: theme.palette.secondary.main }} />
+                                <Typography
+                                    variant="overline"
+                                    component="div"
+                                    sx={{ fontWeight: 700, letterSpacing: 1, lineHeight: 1.5, color: theme.palette.text.secondary }}
+                                >
+                                    Term description
+                                </Typography>
+                            </Box>
+                            <Typography
+                                variant="body1"
+                                component="div"
+                                sx={{ color: theme.palette.text.primary, lineHeight: 1.6, fontSize: '1.1rem' }}
+                            >
+                                <ClampLines text={term.description} id="custom" lines={3} moreText="Read more" lessText="Show less" />
                             </Typography>
                         </Box>
                     </Box>
@@ -209,7 +249,7 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                 <Grid item xs={12} md={8}>
                     {userHasVoted ? (
                         <Box sx={styles.voteCard}>
-                            <Typography variant="body1" paragraph>
+                            <Typography variant="body1" paragraph sx={{ fontSize: '1.1rem' }}>
                                 Thank you for participating! You can update your choice at any time by clicking button below
                             </Typography>
                             <Button
@@ -225,8 +265,12 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                         </Box>
                     ) : (
                         <Box sx={styles.voteCard}>
-                            <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
+                            <Typography variant="subtitle1" fontWeight="medium" sx={{ mb: 0.5 }}>
                                 Make your decision
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                                Please read the term description above first. By choosing <b>Agree</b>, you confirm that the term's data,
+                                description and definition are well described and ready to be present in the vocabulary.
                             </Typography>
 
                             <RadioGroup value={decision} onChange={e => setDecision(e.target.value)} sx={{ gap: 2, mb: 2 }} row>
@@ -309,7 +353,7 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                                 }}
                             >
                                 <UserAvatar identifier={vote.assignee_uuid} />
-                                <Typography variant="subtitle1" gutterBottom>
+                                <Typography variant="subtitle1">
                                     Created by {vote.assignee}
                                 </Typography>
                                 <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
@@ -319,7 +363,7 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                             {vote.reason && (
                                 <Box
                                     sx={{
-                                        mt: 1,
+                                        mt: 1.5,
                                         overflow: 'auto',
                                         maxHeight: 223
                                     }}
@@ -328,8 +372,7 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                                         variant="body2"
                                         sx={{
                                             fontStyle: 'italic',
-                                            color: theme.palette.text.secondary,
-                                            mt: 1
+                                            color: theme.palette.text.secondary
                                         }}
                                     >
                                         {vote.reason}
@@ -339,7 +382,7 @@ const VoteView = ({ term, vote, username, setVoteViewMode, onDecisionMade }) => 
                         </Box>
 
                         <Box sx={styles.voteCard}>
-                            <Typography variant="subtitle1" gutterBottom>
+                            <Typography variant="subtitle1" sx={{ mb: 1 }}>
                                 Recent Votes
                             </Typography>
                             <Box sx={styles.recentVotesContainer}>

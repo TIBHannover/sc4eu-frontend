@@ -65,12 +65,11 @@ const CreateNewTerm = ({
     };
 
     const buildTermFromTerminology = value => {
-        const termDescription = getText(value.definition?.[0]) || 'Not Available';
         const url = `${process.env.REACT_APP_TS_ONTOLOGIES_URL}${encodeURIComponent(value.ontologyId)}/terms?iri=${encodeURIComponent(value.iri)}`;
         return {
             label: getText(value.label[0]),
             id: value.iri,
-            description: termDescription,
+            description: getText(value.definition?.[0]) || 'Not Available',
             seeAlso: `url:${url}`,
             status: 'draft',
             created: new Date().toLocaleDateString('en-CA'),
