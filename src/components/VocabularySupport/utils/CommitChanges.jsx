@@ -22,19 +22,21 @@ export const readRemovedTerms = async () => {
 };
 
 /**
- * Commits a term deletion, removing term from gitHubFileUrl and adding into gitHubRemovedTermsUrl 
+ * Commits the deletion of one or more terms in a single commit: removes them from gitHubFileUrl
+ * and adds them into gitHubRemovedTermsUrl. The terms must already be removed from the ['terms'] cache.
  *
- * 
  * @param queryClient
- * @param {Object} removedTerm 
+ * @param {Object[]} deletedTerms
  * @param {{header: string, body?: string}} payload
  */
-export const commitTermDeletion = async (queryClient, removedTerm, payload) => {
+export const commitTermsDeletion = async (queryClient, deletedTerms, payload) => {
     const commitMessage = isEmpty(payload.body) ? `${payload.header}` : `${payload.header}\n\n${payload.body}`;
     const terms = queryClient.getQueryData(['terms']);
-    const removedTerms = (await readRemovedTerms()).filter(term => term.identifier !== removedTerm.identifier);
+    const deletedIds = new Set(deletedTerms.map(term => term.identifier));
+    const removedTerms = (await readRemovedTerms()).filter(term => !deletedIds.has(term.identifier));
     // set modified to deletion date
-    removedTerms.push({ ...removedTerm, modified: new Date().toISOString() });
+    const deletionDate = new Date().toISOString();
+    deletedTerms.forEach(term => removedTerms.push({ ...term, modified: deletionDate }));
 
     await saveMultipleFiles(
         [

@@ -106,13 +106,18 @@ export function usePushNotifications(user) {
         setSubscription(null);
     }, [subscription]);
 
-    const notifyTermUpdate = async (term_uuid, term_label, payload) => {
+    // terms: [{ identifier, label }]; one notification is sent for all of them
+    const notifyTermUpdate = async (terms, payload) => {
+        const term_label = terms[0].label;
         let notification_title = `Term ${term_label} has been added!`;
         let notification_body = 'Click to see';
         const type = payload.header.split(' ')[0];
         if (type === 'Delete') {
             notification_title = `Term ${term_label} has been removed!`;
             notification_body = 'You will find it in a recently deleted terms tab';
+        }
+        if (terms.length > 1) {
+            notification_title = `${terms.length} terms have been ${type === 'Delete' ? 'removed' : 'added'}!`;
         }
         if (type === 'Update') {
             notification_title = `Term ${term_label} has been updated!`;
@@ -124,7 +129,7 @@ export function usePushNotifications(user) {
                 title: notification_title,
                 body: notification_body,
                 update_type: type,
-                term_uuid: term_uuid
+                term_uuids: terms.map(term => term.identifier)
             })
         });
     };

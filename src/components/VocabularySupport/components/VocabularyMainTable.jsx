@@ -27,7 +27,7 @@ import { useUpdateTerm } from '../hooks/useUpdateTerm';
 import ChangesTimeline from '../../ondet/ChangesTimeline';
 import MaterialUIPopUp, { MaterialUIPopUpTypes } from '../../ReusableComponents/MaterialUIPopUp';
 import { ToolbarNavBar } from './ToolbarNavBar';
-import { commitTermChanges, commitTermDeletion } from '../utils/CommitChanges';
+import { commitTermChanges, commitTermsDeletion } from '../utils/CommitChanges';
 import { useLiveUpdates } from '../../../hooks/useLiveUpdates';
 import CreateNewTerm from './CreateNewTerm';
 import ExpandedRow from './ExpandedRow';
@@ -699,11 +699,33 @@ const VocabularyMainTable = ({
             await deleteTerm(row.id);
             await handleDeleteDiscussion(row.id);
             const payload = { header: `Delete term ${row.id}`, type: 'Delete' };
-            await commitTermDeletion(queryClient, row.original, payload);
-            await notifyTermUpdate(row.id, row.original.label, payload);
+            await commitTermsDeletion(queryClient, [row.original], payload);
+            await notifyTermUpdate([row.original], payload);
             pendingDeletedTermIds.current.push(row.id);
             table.setEditingRow(null);
         }
+    };
+
+    const handleBulkDeleteTerms = async selectedRows => {
+        const count = selectedRows.length;
+        const labels = selectedRows.map(row => `- ${row.original.label}`).join('\n');
+        if (!window.confirm(`Are you sure you want to delete ${count} ${count === 1 ? 'term' : 'terms'}?\n\n${labels}`)) {
+            return;
+        }
+        const deletedTerms = selectedRows.map(row => row.original);
+        for (const term of deletedTerms) {
+            await deleteTerm(term.identifier);
+            await handleDeleteDiscussion(term.identifier);
+        }
+        const payload = {
+            header: `Delete ${count} terms`,
+            body: deletedTerms.map(term => `${term.identifier} ${term.label}`).join('\n'),
+            type: 'Delete'
+        };
+        await commitTermsDeletion(queryClient, deletedTerms, payload);
+        await notifyTermUpdate(deletedTerms, { header: 'Delete terms', type: 'Delete' });
+        deletedTerms.forEach(term => pendingDeletedTermIds.current.push(term.identifier));
+        table.resetRowSelection();
     };
 
     // Define the default values for a new row
@@ -746,6 +768,7 @@ const VocabularyMainTable = ({
         getRowId: row => row.identifier,
         enableEditing: currentUser.role === 'System Admin',
         enableRowActions: currentUser.role === 'System Admin',
+        enableRowSelection: currentUser.role === 'System Admin',
         positionActionsColumn: 'last',
         enableSorting: true,
         enableFiltering: true,
@@ -841,7 +864,8 @@ const VocabularyMainTable = ({
         },
         renderTopToolbarCustomActions: ({ row }) => {
             const nearClosedConsensusTermIds = getNearClosedConsensusTermIds(votesMap);
-            const toolbarItems = buildToolbarItems(row, nearClosedConsensusTermIds);
+            const selectedRows = table.getSelectedRowModel().rows;
+            const toolbarItems = buildToolbarItems(row, nearClosedConsensusTermIds, selectedRows);
 
             return (
                 <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-start', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -924,7 +948,7 @@ const VocabularyMainTable = ({
      * "stable" actions (create/timeline/hub), a divider, then the "temporal" activity
      * indicators (urgent votes/mentions/new terms).
      */
-    const buildToolbarItems = (row, nearClosedConsensusTermIds) => [
+    const buildToolbarItems = (row, nearClosedConsensusTermIds, selectedRows) => [
         {
             key: 'createTerm',
             icon: <AddCircleOutlineIcon fontSize="small" />,
@@ -932,6 +956,15 @@ const VocabularyMainTable = ({
             tooltip: 'Add new term',
             colorRole: 'secondary',
             onClick: () => handleCreateRow(row)
+        },
+        {
+            key: 'deleteSelectedTerms',
+            icon: <DeleteIcon fontSize="small" />,
+            label: isMobileScreen ? `Delete (${selectedRows.length})` : `Delete Selected (${selectedRows.length})`,
+            tooltip: 'Delete all selected terms',
+            colorRole: 'error',
+            hidden: selectedRows.length === 0,
+            onClick: () => handleBulkDeleteTerms(selectedRows)
         },
         {
             key: 'timeline',
