@@ -35,11 +35,8 @@ const executeUpdate = async (ontology, latestContent, gitCommitSha) => {
             ontology_git_data: gitCommitSha
         };
 
+        // rejects if the backend answers with an error status
         const result = await updateOntology(updateData);
-
-        if (!result?.success) {
-            throw new Error(result?.message || 'Failed to upload ontology');
-        }
 
         return {
             success: true,

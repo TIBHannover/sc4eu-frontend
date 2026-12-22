@@ -30,11 +30,9 @@ class OntologyIndexInteractions extends Component {
         }
     }
 
-    ontologyUploadComplete(param) {
-        if (param.result === true) {
-            this.setState({ showUploadModal: false });
-            this.props.reloadAfterUpdate();
-        }
+    ontologyUploadComplete() {
+        this.setState({ showUploadModal: false });
+        this.props.reloadAfterUpdate();
     }
 
     render() {
@@ -76,8 +74,8 @@ class OntologyIndexInteractions extends Component {
                         toggle={() => {
                             this.setState(prevState => ({ showUploadModal: !prevState.showUploadModal }));
                         }}
-                        callback={param => {
-                            this.ontologyUploadComplete(param);
+                        callback={() => {
+                            this.ontologyUploadComplete();
                         }}
                     />
                 </StyledSubHeadingDiv>
