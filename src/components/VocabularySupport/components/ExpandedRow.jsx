@@ -133,15 +133,19 @@ const ExpandedRow = ({ term, currentUser, updateTerm, editMode, termComments, ha
 
     useEffect(() => {
         const getVote = async () => {
-            const data = await getTermVotes(term.identifier);
-            if (!data.error) {
+            try {
+                const data = await getTermVotes(term.identifier);
                 setActiveAgreement(data[0]);
+            } catch (error) {
+                console.error('Could not load the votes of the term:', error);
             }
         };
         const getLastConsensus = async () => {
-            const data = await getTermLastConsensus(term.identifier);
-            if (data || !data?.error) {
-                setLastConsensus(data);
+            try {
+                const data = await getTermLastConsensus(term.identifier);
+                setLastConsensus(data?.type ? data : null);
+            } catch (error) {
+                console.error('Could not load the last consensus of the term:', error);
             }
         };
 
@@ -211,7 +215,7 @@ const ExpandedRow = ({ term, currentUser, updateTerm, editMode, termComments, ha
     };
 
     const handleAgreementSubmit = async () => {
-        await initiateNewVote(term.identifier, currentUser.displayName, 'ACCEPT', reason);
+        await initiateNewVote(term.identifier, currentUser.displayName, 'accept', reason);
         await queryClient.invalidateQueries(VOTES_QUERY_KEY);
         setInitiateTermAgreement(false);
         setReason(null);

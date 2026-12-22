@@ -39,12 +39,9 @@ const TermOfWeekPopup = ({ term, username, open, onLoading, onClose, onVote }) =
     const handleWeekVote = async decision => {
         setLoadingDecision(decision);
         try {
-            const res = await updateExpertDecision(term.identifier, term.vote_uuid, username, decision, comment);
+            await updateExpertDecision(term.identifier, term.vote_uuid, username, decision, comment);
             await new Promise(resolve => setTimeout(resolve, 1000));
-
-            if (res.success) {
-                onVote();
-            }
+            onVote();
         } catch (e) {
             console.error(e);
         } finally {
