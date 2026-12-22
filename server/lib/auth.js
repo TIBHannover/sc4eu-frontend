@@ -1,9 +1,9 @@
 // Authentication / authorisation middleware.
 // The Python backend trusts whatever userId it receives, so Express is the only place where
-// identity and roles are enforced. Error bodies keep the existing format (HTTP 200 + JSON).
+// identity and roles are enforced. Errors are answered with a status code and { detail } like the backend does.
 import { callUpstreamJson } from './upstream.js';
 import { verifyLoginToken } from './tokens.js';
-import { isAccountDeactivated, sendAccountDeactivated } from './errors.js';
+import { isAccountDeactivated, sendAccountDeactivated, sendError } from './errors.js';
 
 export const ROLES = Object.freeze({
     SYSTEM_ADMIN: 'System Admin',
@@ -12,8 +12,9 @@ export const ROLES = Object.freeze({
     PUBLIC_USER: 'Public User'
 });
 
-export const NO_TOKEN = { error: 'No Token Provided' };
-export const DENIED = { error: 'You dont have access to view this page' };
+const NO_TOKEN = 'No token provided';
+const INVALID_TOKEN = 'Invalid token';
+const DENIED = 'You dont have access to view this page';
 
 /** Reads "Authorization: Bearer <jwt>". */
 function readLogin(req) {
@@ -57,14 +58,14 @@ async function isDeactivated({ userId, bToken }) {
 export const forgetActiveAccount = userId => activeUntil.delete(userId);
 
 /** Login JWT of an active account required. Sets req.auth = { userId, bToken }. */
-export function requireLogin({ denied = DENIED } = {}) {
+export function requireLogin() {
     return async (req, res, next) => {
         const login = readLogin(req);
         if (login.status === 'missing') {
-            return res.send(JSON.stringify(NO_TOKEN)); // same body/content type as before
+            return sendError(res, 401, NO_TOKEN);
         }
         if (login.status === 'invalid') {
-            return res.json(denied);
+            return sendError(res, 401, INVALID_TOKEN);
         }
         req.auth = { userId: login.userId, bToken: login.bToken };
         if (await isDeactivated(req.auth)) {
@@ -85,17 +86,15 @@ async function hasRole(req, allowedRoles) {
 }
 
 /** Login JWT and one of the roles required. Sets req.auth.role. */
-export function requireRole(allowedRoles, { denied = DENIED } = {}) {
-    const login = requireLogin({ denied });
-    return [login, async (req, res, next) => ((await hasRole(req, allowedRoles)) ? next() : res.json(denied))];
+export function requireRole(allowedRoles) {
+    return [requireLogin(), async (req, res, next) => ((await hasRole(req, allowedRoles)) ? next() : sendError(res, 403, DENIED))];
 }
 
 /** Login required; `?userId=` must be the caller's own id unless the caller has one of the roles. */
-export function requireSelfOrRole(allowedRoles, { denied = DENIED } = {}) {
-    const login = requireLogin({ denied });
+export function requireSelfOrRole(allowedRoles) {
     return [
-        login,
-        async (req, res, next) => (req.query.userId === req.auth.userId || (await hasRole(req, allowedRoles)) ? next() : res.json(denied))
+        requireLogin(),
+        async (req, res, next) => (req.query.userId === req.auth.userId || (await hasRole(req, allowedRoles)) ? next() : sendError(res, 403, DENIED))
     ];
 }
 
@@ -103,18 +102,18 @@ export function requireSelfOrRole(allowedRoles, { denied = DENIED } = {}) {
  * Middleware for an auth level from the route table:
  * 'public' | 'login' | [roles] | { selfOr: [roles] }
  */
-export function authMiddleware(auth, options) {
+export function authMiddleware(auth) {
     if (auth === 'public') {
         return [];
     }
     if (auth === 'login') {
-        return [requireLogin(options)];
+        return [requireLogin()];
     }
     if (Array.isArray(auth)) {
-        return requireRole(auth, options);
+        return requireRole(auth);
     }
     if (auth?.selfOr) {
-        return requireSelfOrRole(auth.selfOr, options);
+        return requireSelfOrRole(auth.selfOr);
     }
     throw new Error(`Unknown auth level: ${JSON.stringify(auth)}`);
 }

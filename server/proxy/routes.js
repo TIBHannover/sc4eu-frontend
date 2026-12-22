@@ -11,27 +11,16 @@
 //                     'userId+token' -> userId & token (= bToken)   'userId' -> userId   'token' -> token
 //   body            'json' (whole request body; default for POST/PUT) | (req) => object
 //   auth            'public' | 'login' | [roles] | { selfOr: [roles] }   (see lib/auth.js)
+//   deactivates     (req) => id of the user whose account this route deactivates (its token stops working at once)
 //   response        'json' (default) | 'envelope' ({ statusCode, body: <raw text> }) | 'text' (raw text as JSON string)
 //                   | { pick: [fields] }
-//   passStatus      true: answer with the upstream HTTP status instead of 200 (unreachable upstream and denied access stay 200)
-//   errors          bodies sent with HTTP 200 (existing API contract), merged over DEFAULT_ERRORS:
-//                     upstream: unreachable/timeout/empty body   parse: body is not JSON
-//                     denied: bad token or missing role          empty: upstream returned null/false
+//
+// Errors: the upstream status and body ({ detail }) are passed on; an unreachable upstream or a body that is not JSON is a 502.
 import { ROLES } from '../lib/auth.js';
 
 const { SYSTEM_ADMIN, PROJECT_ADMIN } = ROLES;
 const ADMINS = [SYSTEM_ADMIN, PROJECT_ADMIN];
 const enc = encodeURIComponent;
-
-export const DEFAULT_ERRORS = {
-    upstream: { error: 'Something went wrong' },
-    parse: { error: 'Something went wrong' },
-    denied: { error: 'You dont have access to view this page' }
-};
-
-const NETWORK_ERROR = { error: 'Network Error' };
-const NETWORK_ERROR_OCCURRED = { error: 'Network error occurred' };
-const networkErrors = body => ({ upstream: body, parse: body });
 
 export const proxyRoutes = [
     // ------------------------------------------------------------------ current user
@@ -42,8 +31,7 @@ export const proxyRoutes = [
         to: '/users/header/',
         identity: 'userId+token',
         auth: 'login',
-        response: { pick: ['displayName', 'userEmail', 'gravatarId', 'userId', 'role'] },
-        errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Invalid Token' }, empty: { error: 'Could not find user' } }
+        response: { pick: ['displayName', 'userEmail', 'gravatarId', 'userId', 'role'] }
     },
     {
         method: 'GET',
@@ -52,8 +40,7 @@ export const proxyRoutes = [
         to: '/users/viewProfile/',
         identity: 'userId+token',
         auth: 'login',
-        response: 'envelope',
-        errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Invalid Token' }, empty: { error: 'Could not find user' } }
+        response: 'envelope'
     },
     {
         method: 'PUT',
@@ -64,8 +51,7 @@ export const proxyRoutes = [
         identity: 'userId+token',
         body: req => ({ username: req.body.username }),
         auth: 'login',
-        response: 'envelope',
-        errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Could not update ' }, empty: { error: 'error while updating user settings' } }
+        response: 'envelope'
     },
     {
         method: 'PUT',
@@ -74,13 +60,11 @@ export const proxyRoutes = [
         to: '/users/updatePassword/',
         upstreamMethod: 'POST',
         identity: 'userId+token',
-        passStatus: true,
         body: req => ({
             currentPassword: req.body.currentPassword,
             newPassword: req.body.newPassword
         }),
-        auth: 'login',
-        errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Could not update password' }, empty: { error: 'error while updating password' } }
+        auth: 'login'
     },
     {
         // profile of any user; the backend adds private fields only if the token belongs to that user
@@ -91,20 +75,19 @@ export const proxyRoutes = [
         query: req => ({ userId: req.query.id }),
         identity: 'token',
         auth: 'login',
-        response: 'envelope',
-        errors: { ...networkErrors(NETWORK_ERROR), denied: NETWORK_ERROR, empty: { error: 'Could not find user' } }
+        response: 'envelope'
     },
     {
         // self-service anonymization: the user id comes from the JWT, never from the client
         method: 'POST',
         path: '/user/anonymize',
+        deactivates: req => req.auth.userId,
         target: 'fastapi',
         to: '/users/delete/',
-        upstreamMethod: 'GET',
+        upstreamMethod: 'POST',
         body: () => undefined,
         identity: 'userId',
-        auth: 'login',
-        errors: networkErrors(NETWORK_ERROR)
+        auth: 'login'
     },
     {
         method: 'GET',
@@ -112,8 +95,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/user/projects/',
         query: req => ({ userId: req.query.userId }),
-        auth: { selfOr: ADMINS },
-        errors: networkErrors(NETWORK_ERROR_OCCURRED)
+        auth: { selfOr: ADMINS }
     },
     {
         method: 'GET',
@@ -121,8 +103,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/user/projectsDetail/',
         identity: 'userId',
-        auth: 'login',
-        errors: networkErrors({ error: 'Network error occurred in userProjectDetail' })
+        auth: 'login'
     },
 
     // ------------------------------------------------------------------ admin dashboard / user management
@@ -133,8 +114,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/admin/dashboard/',
         identity: 'userId+token',
-        auth: 'login',
-        errors: networkErrors(NETWORK_ERROR_OCCURRED)
+        auth: 'login'
     },
     {
         method: 'GET',
@@ -142,8 +122,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/roles/all/',
         identity: 'userId+token',
-        auth: 'login',
-        errors: networkErrors(NETWORK_ERROR_OCCURRED)
+        auth: 'login'
     },
     {
         method: 'GET',
@@ -151,8 +130,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/user/role/',
         query: req => ({ userId: req.query.userId }),
-        auth: ADMINS,
-        errors: networkErrors(NETWORK_ERROR_OCCURRED)
+        auth: ADMINS
     },
     {
         method: 'GET',
@@ -160,8 +138,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/project/usersDetail/',
         query: req => ({ projectId: req.query.projectId }),
-        auth: ADMINS,
-        errors: networkErrors({ error: 'Network error occurred in projectUsersDetail' })
+        auth: ADMINS
     },
     {
         method: 'GET',
@@ -169,17 +146,17 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/user/doesUserExist/',
         query: req => ({ emailId: req.query.email }),
-        auth: ADMINS,
-        errors: networkErrors(NETWORK_ERROR_OCCURRED)
+        auth: ADMINS
     },
     {
-        method: 'GET',
+        method: 'POST',
         path: '/user/deleteUser',
+        deactivates: req => req.body.userId,
         target: 'fastapi',
         to: '/users/delete/',
-        query: req => ({ userId: req.query.userId }),
-        auth: [SYSTEM_ADMIN],
-        errors: { ...networkErrors(NETWORK_ERROR), empty: { error: 'Could not find user' } }
+        query: req => ({ userId: req.body.userId }),
+        body: () => undefined,
+        auth: [SYSTEM_ADMIN]
     },
     {
         method: 'PUT',
@@ -189,8 +166,7 @@ export const proxyRoutes = [
         upstreamMethod: 'POST',
         identity: 'userId+token',
         body: req => ({ userId: req.body.userId, userRole: req.body.userRole }),
-        auth: [SYSTEM_ADMIN],
-        errors: { ...networkErrors(NETWORK_ERROR), denied: { error: 'Could not update ' }, empty: { error: 'error while updating user role' } }
+        auth: [SYSTEM_ADMIN]
     },
     {
         // @mention list in the vocabulary
@@ -198,8 +174,7 @@ export const proxyRoutes = [
         path: '/users/all',
         target: 'fastapi',
         to: '/users/all/',
-        auth: 'login',
-        errors: networkErrors(NETWORK_ERROR_OCCURRED)
+        auth: 'login'
     },
     {
         // recipients for "request Project Admin" e-mails
@@ -207,30 +182,27 @@ export const proxyRoutes = [
         path: '/user/getAllSystemAdmin',
         target: 'fastapi',
         to: '/users/getAllSystemAdmin/',
-        auth: 'login',
-        errors: { ...networkErrors(NETWORK_ERROR), empty: { error: 'Could not find system admin' } }
+        auth: 'login'
     },
     {
         method: 'PUT',
         path: '/project/addUser/',
         target: 'fastapi',
         to: '/project/addUser/',
-        upstreamMethod: 'GET',
+        upstreamMethod: 'POST',
         identity: 'userId',
         query: req => ({ projectUuid: req.query.projectUuid, userUuid: req.query.userUuid }),
-        auth: ADMINS,
-        errors: { upstream: { error: 'Something went wrong in request' }, parse: { error: 'Something went wrong in response' } }
+        auth: ADMINS
     },
     {
         method: 'PUT',
         path: '/project/unregisterUser/',
         target: 'fastapi',
         to: '/project/unregisterUser/',
-        upstreamMethod: 'GET',
+        upstreamMethod: 'POST',
         identity: 'userId',
         query: req => ({ projectUuid: req.query.projectUuid, userUuid: req.query.userUuid }),
-        auth: ADMINS,
-        errors: { upstream: { error: 'Something went wrong in request' }, parse: { error: 'Something went wrong in response' } }
+        auth: ADMINS
     },
 
     // ------------------------------------------------------------------ projects
@@ -254,8 +226,7 @@ export const proxyRoutes = [
         target: 'fastapi',
         to: '/allows_upload/',
         identity: 'userId+token',
-        auth: 'login',
-        errors: { ...networkErrors({ result: false }), denied: { result: false } }
+        auth: 'login'
     },
     {
         method: 'GET',

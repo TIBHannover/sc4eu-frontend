@@ -1,7 +1,8 @@
 // Generic proxy: registers every route of the table in ./routes.js on an Express router.
-import { authMiddleware } from '../lib/auth.js';
+import { authMiddleware, forgetActiveAccount } from '../lib/auth.js';
+import { sendError } from '../lib/errors.js';
 import { callUpstream } from '../lib/upstream.js';
-import { DEFAULT_ERRORS, proxyRoutes } from './routes.js';
+import { proxyRoutes } from './routes.js';
 
 const IDENTITY_PARAMS = {
     'userId+token': auth => ({ userId: auth.userId, token: auth.bToken }),
@@ -22,52 +23,52 @@ function upstreamRequest(route, req) {
     };
 }
 
-/** Builds the client response body from the upstream response. */
-function shapeResponse(route, { status, text }, errors) {
+/** Builds the client response body from the upstream response; undefined if the upstream sent no body. */
+function shapeResponse(route, { status, text }) {
     if (route.response === 'text') {
         return text;
     }
     if (!text) {
-        return errors.upstream;
+        return undefined;
     }
-    let data;
-    try {
-        data = JSON.parse(text);
-    } catch {
-        return errors.parse;
-    }
-    if (errors.empty && !data) {
-        return errors.empty;
-    }
+    const data = JSON.parse(text);
     if (route.response === 'envelope') {
-        return { statusCode: status, body: text };
+        // an error answer keeps its own body ({ detail }) so that the client can show the message
+        return status < 400 ? { statusCode: status, body: text } : data;
     }
-    if (route.response?.pick && !data.error) {
+    if (route.response?.pick && status < 400 && data) {
         return Object.fromEntries(route.response.pick.map(field => [field, data[field]]));
     }
     return data;
 }
 
 function proxyHandler(route) {
-    const errors = { ...DEFAULT_ERRORS, ...route.errors };
     return async (req, res) => {
         let upstream;
         try {
             upstream = await callUpstream(route.target, upstreamRequest(route, req));
         } catch (error) {
             console.error(`${route.method} ${route.path} -> ${route.target}:`, error.message);
-            return res.json(errors.upstream);
+            return sendError(res, 502, 'The service is not available');
         }
-        const body = shapeResponse(route, upstream, errors);
-        const status = route.passStatus ? upstream.status : 200;
-        return res.status(status).json(body);
+        let body;
+        try {
+            body = shapeResponse(route, upstream);
+        } catch {
+            console.error(`${route.method} ${route.path} -> ${route.target}: the answer is not JSON`);
+            return sendError(res, 502, 'Invalid answer of the service');
+        }
+        if (route.deactivates && upstream.status < 400) {
+            forgetActiveAccount(route.deactivates(req)); // the token of the deactivated account must stop working at once
+        }
+        // The upstream HTTP status is passed on
+        return body === undefined ? res.status(upstream.status).end() : res.status(upstream.status).json(body);
     };
 }
 
 /** Registers all proxy routes on the router. */
 export function registerProxyRoutes(router, routes = proxyRoutes) {
     for (const route of routes) {
-        const errors = { ...DEFAULT_ERRORS, ...route.errors };
-        router[route.method.toLowerCase()](route.path, ...authMiddleware(route.auth, { denied: errors.denied }), proxyHandler(route));
+        router[route.method.toLowerCase()](route.path, ...authMiddleware(route.auth), proxyHandler(route));
     }
 }
