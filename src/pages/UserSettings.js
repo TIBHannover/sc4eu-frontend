@@ -5,6 +5,7 @@ import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { connect } from 'react-redux';
 import UserViewDetails from 'components/UserViewDetails';
 import { getUserSettings } from '../network/UserProfileCalls';
+import { getErrorMessage } from '../network/networkRequests';
 import AlertPopUp from '../components/ReusableComponents/AlertPopUp';
 import PropTypes from 'prop-types';
 import { withRouter } from 'react-router-dom';
@@ -23,15 +24,13 @@ class UserSettings extends Component {
     componentDidMount = () => {
         // request information of that user
 
-        getUserSettings().then(data => {
-            let json = null;
-            if (data?.body) {
-                json = JSON.parse(data.body);
-                this.setState({ loading: false, data: json });
-            } else {
-                this.setState({ isPopUpOpen: true, loading: false, popError: data?.error });
-            }
-        });
+        getUserSettings()
+            .then(data => {
+                this.setState({ loading: false, data: JSON.parse(data.body) });
+            })
+            .catch(error => {
+                this.setState({ isPopUpOpen: true, loading: false, popError: getErrorMessage(error) });
+            });
     };
 
     PopUpCallback = confirmed => {

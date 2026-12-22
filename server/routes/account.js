@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import { PUBLIC_APP_URL, TERMS_VERSION } from '../config.js';
 import { forgetActiveAccount, requireLogin } from '../lib/auth.js';
-import { isAccountDeactivated, sendAccountDeactivated } from '../lib/errors.js';
+import { isAccountDeactivated, isEmailNotVerified, sendAccountDeactivated, sendError, sendUpstreamError } from '../lib/errors.js';
 import { sendMail } from '../lib/mailer.js';
 import { isTermsAccepted, loginOrTermsResponse, TERMS_NOT_ACCEPTED } from '../lib/terms.js';
 import {
@@ -19,8 +19,9 @@ import deletionRequestHtml from '../templates/deletionRequest.js';
 import emailVerificationHtml from '../templates/emailVerification.js';
 import passwordResetHtml from '../templates/passwordReset.js';
 
-const NETWORK_ERROR = { error: 'Network Error' };
 const TRY_AGAIN = 'Something went wrong please try again after some time';
+const PASSWORD_CHANGED_MESSAGE = 'Password changed successfully';
+const RESET_LINK_INVALID_MESSAGE = 'The password reset link is invalid, expired or has already been used. Please request a new one.';
 const REGISTERED_MESSAGE =
     'Please Click on the link that has just been sent your email account to verify your email and complete the registration process.';
 const VERIFY_FAILED_MESSAGE =
@@ -45,45 +46,40 @@ export const accountRouter = Router();
 accountRouter.post('/users/register', async (req, res) => {
     const { displayName, username, password, acceptTerms } = req.body;
     if (!isTermsAccepted(acceptTerms)) {
-        return res.json({ error: TERMS_NOT_ACCEPTED });
+        return sendError(res, 400, TERMS_NOT_ACCEPTED);
     }
-    const user = await callUpstreamJson('fastapi', {
+    const upstream = await callUpstreamJson('fastapi', {
         method: 'POST',
         path: '/users/register/',
         json: { displayName, username, password, auth_type: 'AUTH_LOCAL', token: 'undefined', terms_version: TERMS_VERSION }
-    }).data;
-    if (!user) {
-        return res.json({ error: 'Could not register user' });
+    });
+    if (upstream.status !== 201 || !upstream.data) {
+        return sendUpstreamError(res, upstream, 'Could not register user');
     }
-    if (user.error) {
-        return res.json(user);
-    }
+    const user = upstream.data;
     const mailSent = await sendVerificationMail({ userId: user.user_id, email: username, displayName });
-    return res.json(mailSent ? { jwt: signLoginToken(user), success: true, message: REGISTERED_MESSAGE } : { error: TRY_AGAIN });
+    return mailSent ? res.status(201).json({ jwt: signLoginToken(user), message: REGISTERED_MESSAGE }) : sendError(res, 500, TRY_AGAIN);
 });
 
 // E-mail login. Users who have not accepted the current terms get { termsToken } instead of { jwt }.
 accountRouter.post('/auth/email', async (req, res) => {
     const { username, password } = req.body;
-    const user = (await callUpstreamJson('fastapi', {
+    const upstream = await callUpstreamJson('fastapi', {
         method: 'POST',
         path: '/users/login/',
         json: { username, password, auth_type: 'AUTH_LOCAL', token: 'undefined' }
-    })).data;
-    if (!user) {
-        return res.json(NETWORK_ERROR);
-    }
-    if (isAccountDeactivated(user)) {
+    });
+    const { status, data } = upstream;
+    if (isAccountDeactivated(data)) {
         return sendAccountDeactivated(res);
     }
-    if (user.is_email_valid === false) {
+    if (isEmailNotVerified(data)) {
         // e-mail not verified yet: send a new verification link
-        const mailSent = await sendVerificationMail({ userId: user.user_id, email: username, displayName: user.displayName, expiresIn: '10h' });
-        if (!mailSent && !user.success) {
-            return res.json({ error: TRY_AGAIN });
-        }
+        const { user_id: userId, display_name: displayName } = data.detail;
+        const mailSent = await sendVerificationMail({ userId, email: username, displayName, expiresIn: '10h' });
+        return mailSent ? res.status(403).json(data) : sendError(res, 500, TRY_AGAIN);
     }
-    return res.json(user.success ? loginOrTermsResponse(user) : { error: user.error });
+    return status === 200 && data ? res.json(loginOrTermsResponse(data)) : sendUpstreamError(res, upstream, TRY_AGAIN);
 });
 
 // Link from the verification e-mail
@@ -92,42 +88,41 @@ accountRouter.get('/EmailVerify/:user_id/:token', async (req, res) => {
     if (!verifyEmailVerifyToken(token, userId)) {
         return res.redirect(appUrl('EmailVerify', { success: false, message: VERIFY_FAILED_MESSAGE }));
     }
-    const result = (await callUpstreamJson('fastapi', {
+    const { status } = await callUpstreamJson('fastapi', {
         method: 'POST',
         path: '/users/edit_email_valid/',
         json: { uuid: userId }
-    })).data;
-    const verified = result?.result === true;
+    });
+    const verified = status === 204;
     return res.redirect(appUrl('EmailVerify', { success: verified, message: verified ? 'Email verified successfully' : 'Something went wrong' }));
 });
 
 accountRouter.post('/user/forgotPassword', async (req, res) => {
     const { email_address: email } = req.body;
-    const user = (await callUpstreamJson('fastapi', {
+    const upstream = await callUpstreamJson('fastapi', {
         method: 'POST',
         path: '/users/email_exists/',
         json: { email_address: email }
-    })).data;
-    if (!user) {
-        return res.json({ success: false, message: TRY_AGAIN });
+    });
+    if (upstream.status !== 200 || !upstream.data) {
+        return sendUpstreamError(res, upstream, TRY_AGAIN);
     }
-    if (user.success !== true) {
-        return res.json(user);
+    const user = upstream.data;
+    if (!user.exists) {
+        return sendError(res, 404, 'Email does not exist');
     }
     const link = `${PUBLIC_APP_URL}verifResetPassword/${user.user_id}/${signPasswordResetToken(user.user_id)}`;
     const mailSent = await sendMail({ to: email, subject: 'SC3 Password Reset', html: passwordResetHtml(link, user.display_name).body });
-    return res.json(
-        mailSent
-            ? { success: true, message: 'Please Click on the link that has just been sent your email account to reset password.' }
-            : { success: false, message: TRY_AGAIN }
-    );
+    return mailSent
+        ? res.json({ message: 'Please Click on the link that has just been sent your email account to reset password.' })
+        : sendError(res, 500, TRY_AGAIN);
 });
 
 // Link from the password-reset e-mail: checks the link, then opens the reset page with the token
 accountRouter.get('/verifResetPassword/:user_id/:token', (req, res) => {
     const { user_id: userId, token } = req.params;
     if (verifyPasswordResetToken(token)?.userId !== userId) {
-        return res.json({ success: false, message: 'password verification failed' });
+        return sendError(res, 400, 'password verification failed');
     }
     return res.redirect(appUrl('resetPassword', { success: true, token }));
 });
@@ -137,28 +132,22 @@ accountRouter.post('/user/setNewPassword', async (req, res) => {
     const { token, password } = req.body;
     const reset = verifyPasswordResetToken(token);
     if (!reset) {
-        return res.json({
-            success: false,
-            message: 'The password reset link is invalid, expired or has already been used. Please request a new one.'
-        });
+        return sendError(res, 400, RESET_LINK_INVALID_MESSAGE);
     }
-    const result = (await callUpstreamJson('fastapi', {
+    const upstream = await callUpstreamJson('fastapi', {
         method: 'POST',
         path: '/users/set_new_password/',
         json: { user_id: reset.userId, password }
-    })).data;
-    if (!result) {
-        return res.json({ success: false, message: 'something went wrong please try again after some time' });
+    });
+    if (upstream.status !== 204) {
+        return sendUpstreamError(res, upstream, TRY_AGAIN);
     }
-    if (result.success) {
-        consumePasswordResetToken(reset);
-    }
-    return res.json(result);
+    consumePasswordResetToken(reset);
+    return res.json({ message: PASSWORD_CHANGED_MESSAGE });
 });
 
 // "Request to become Project Admin": e-mail from the logged-in user to System Admins only
 accountRouter.post('/auth/projectAccessEmail', requireLogin(), async (req, res) => {
-    const failed = { success: false, message: TRY_AGAIN };
     const { projectAdminEmail, emailSubject, emailContent } = req.body;
     try {
         const [{ data: admins }, { data: profile }] = await Promise.all([
@@ -168,14 +157,14 @@ accountRouter.post('/auth/projectAccessEmail', requireLogin(), async (req, res) 
         const adminEmails = new Set((Array.isArray(admins) ? admins : []).map(admin => admin.email_address));
         const to = [projectAdminEmail].flat().filter(email => adminEmails.has(email));
         if (to.length === 0 || !emailSubject) {
-            return res.json(failed);
+            return sendError(res, 400, 'A recipient and a subject are required');
         }
         const senderEmail = profile?.user?.email;
         const mailSent = await sendMail({ to, subject: String(emailSubject), html: emailContent, from: senderEmail, replyTo: senderEmail });
-        return res.json(mailSent ? { success: true, message: 'Email have been sent successfully' } : failed);
+        return mailSent ? res.json({ message: 'Email have been sent successfully' }) : sendError(res, 500, TRY_AGAIN);
     } catch (error) {
         console.error('projectAccessEmail:', error.message);
-        return res.json(failed);
+        return sendError(res, 500, TRY_AGAIN);
     }
 });
 
@@ -194,28 +183,27 @@ async function getOwnProfile(auth) {
 // "Request full deletion": the System Admins get an e-mail, then the account is deactivated (no login any more).
 // Recipients and text are built here; the client sends nothing but its login token.
 accountRouter.post('/user/requestDeletion', requireLogin(), async (req, res) => {
-    const failed = { success: false, message: TRY_AGAIN };
     try {
         const [adminEmails, profile] = await Promise.all([getSystemAdminEmails(), getOwnProfile(req.auth)]);
         if (adminEmails.length === 0 || !profile?.email) {
-            return res.json(failed);
+            return sendError(res, 500, TRY_AGAIN);
         }
 
         const user = { id: req.auth.userId, name: profile.name, email: profile.email };
         const { subject, body } = deletionRequestHtml(user);
         const mailSent = await sendMail({ to: adminEmails, subject, html: body, replyTo: user.email });
         if (!mailSent) {
-            return res.json(failed); // nothing changed: the user can try again
+            return sendError(res, 500, TRY_AGAIN); // nothing changed: the user can try again
         }
 
-        const { data } = await callUpstreamJson('fastapi', { method: 'POST', path: '/users/request_deletion/', json: { userId: req.auth.userId } });
-        if (!data?.success) {
-            return res.json(failed);
+        const { status } = await callUpstreamJson('fastapi', { method: 'POST', path: '/users/request_deletion/', json: { userId: req.auth.userId } });
+        if (status !== 204) {
+            return sendError(res, 500, TRY_AGAIN);
         }
         forgetActiveAccount(req.auth.userId); // the token stops working now
-        return res.json({ success: true, message: 'Your request has been sent to the administrators and your account has been deactivated' });
+        return res.json({ message: 'Your request has been sent to the administrators and your account has been deactivated' });
     } catch (error) {
         console.error('requestDeletion:', error.message);
-        return res.json(failed);
+        return sendError(res, 500, TRY_AGAIN);
     }
 });

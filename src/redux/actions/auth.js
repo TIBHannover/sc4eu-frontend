@@ -72,6 +72,11 @@ export function firstLoad() {
         const token = cookies.get('token') ? cookies.get('token') : null;
         const token_expires_in = cookies.get('token_expires_in') ? cookies.get('token_expires_in') : null;
 
+        if (!token) {
+            // nobody is signed in: there is nothing to ask the server (it would answer 401)
+            return Promise.resolve();
+        }
+
         return getUserInformation()
             .then(userData => {
                 if (userData && userData.result !== 'empty' && userData.error === undefined) {

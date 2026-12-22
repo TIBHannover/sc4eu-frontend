@@ -66,7 +66,7 @@ class UserViewDetails extends Component {
                             obj[selector] = this.state[selector];
                             const newState = {};
                             newState[selector] = obj[selector];
-                            updateUserSettings(newState);
+                            updateUserSettings(newState).catch(err => console.error('Could not update the settings:', err));
                             // okay for now
                             this.props.redux_updateUserSettings({ user: { displayName: obj[selector] } });
                             this.setState(newState);

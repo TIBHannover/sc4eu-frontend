@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Alert, Box, Button, Link, TextField, Typography, useTheme } from '@mui/material';
 import { updateUserPassword } from '../network/UserProfileCalls';
+import { getErrorMessage } from '../network/networkRequests';
 import { forgotPassword } from '../network/loginCalls';
 
 const GENERIC_ERROR = 'Something went wrong, please try again later';
@@ -9,7 +10,7 @@ const GENERIC_ERROR = 'Something went wrong, please try again later';
 const fieldSx = { display: 'block', mb: 1.5, width: '100%', maxWidth: 320 };
 
 /** Message of a failed request: the backend sends { success: false, reason }, the Express server { error }. */
-const errorMessage = response => response?.reason || response?.error || response?.message || GENERIC_ERROR;
+const errorMessage = err => getErrorMessage(err, GENERIC_ERROR);
 
 /**
  * "Change password" on the user's own profile page: the current password must be given, the new one twice.
@@ -43,17 +44,13 @@ const ChangePasswordSection = () => {
         setLoading(true);
         clearResult();
         try {
-            const res = await updateUserPassword(currentPassword, newPassword.trim());
-            if (res?.success) {
-                showResult(true, 'Your password has been changed.');
-                setCurrentPassword('');
-                setNewPassword('');
-                setConfirmNewPassword('');
-            } else {
-                showResult(false, errorMessage(res));
-            }
+            await updateUserPassword(currentPassword, newPassword.trim());
+            showResult(true, 'Your password has been changed.');
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmNewPassword('');
         } catch (err) {
-            // non-2xx answers are rejected with the response body
+            // non-2xx answers are rejected with the response body ({ detail })
             showResult(false, errorMessage(err));
         } finally {
             setLoading(false);
@@ -69,11 +66,7 @@ const ChangePasswordSection = () => {
         clearResult();
         try {
             const res = await forgotPassword(userEmail.toLowerCase());
-            if (res?.success === false || res?.error) {
-                showResult(false, errorMessage(res));
-            } else {
-                showResult(true, res?.message || `An e-mail to reset your password has been sent to ${userEmail}.`);
-            }
+            showResult(true, res?.message || `An e-mail to reset your password has been sent to ${userEmail}.`);
         } catch (err) {
             showResult(false, errorMessage(err));
         } finally {

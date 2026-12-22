@@ -36,14 +36,16 @@ class RightSideProjectBar extends Component {
                 this.state.results.forEach(project => {
                     project.projectAdmins = [];
                     onlyProjectAdmins.forEach(projectAdmin => {
-                        getUserProjects(projectAdmin.uuid).then(thisAdminProjects => {
-                            if (thisAdminProjects.includes(project.uuid)) {
-                                project.projectAdmins.push({
-                                    name: projectAdmin.display_name,
-                                    email: projectAdmin.email_address
-                                });
-                            }
-                        });
+                        getUserProjects(projectAdmin.uuid)
+                            .then(thisAdminProjects => {
+                                if (thisAdminProjects.includes(project.uuid)) {
+                                    project.projectAdmins.push({
+                                        name: projectAdmin.display_name,
+                                        email: projectAdmin.email_address
+                                    });
+                                }
+                            })
+                            .catch(error => console.error('Could not load the projects of the admin:', error));
                     });
                 });
             });
@@ -75,14 +77,16 @@ class RightSideProjectBar extends Component {
                         if (this.props.user.role === 'System Admin' || this.props.user.role === 'system admin') {
                             singleProject.unlock = true;
                         }
-                        getUserProjects(this.props.user.userId).then(userProjectsUUID => {
-                            userProjectsUUID.forEach(userProjectID => {
-                                if (singleProject.uuid === userProjectID) {
-                                    singleProject.unlock = true;
-                                }
-                            });
-                            this.setState(prevState => ({ flipflop: !prevState.flipflop, isLoading: false }));
-                        });
+                        getUserProjects(this.props.user.userId)
+                            .then(userProjectsUUID => {
+                                userProjectsUUID.forEach(userProjectID => {
+                                    if (singleProject.uuid === userProjectID) {
+                                        singleProject.unlock = true;
+                                    }
+                                });
+                                this.setState(prevState => ({ flipflop: !prevState.flipflop, isLoading: false }));
+                            })
+                            .catch(error => console.error('Could not load the projects of the user:', error));
                     }
                 });
                 this.getOnlySideBarProjects(allProjects).then(sortedSideBarProjects => {

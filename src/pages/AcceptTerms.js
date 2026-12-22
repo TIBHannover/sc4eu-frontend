@@ -7,6 +7,7 @@ import instance from '@instance/config';
 import TermsText from 'components/Signin/TermsText';
 import ROUTES from 'constants/routes';
 import { acceptTerms, getPendingTerms } from 'network/loginCalls';
+import { getErrorMessage } from 'network/networkRequests';
 import { clearRedirectRoute, updateCookies } from 'redux/actions/auth';
 
 const PROVIDER_NAMES = { github: 'GitHub', gitlab: 'GitLab', google: 'Google', sap: 'SAP', linkedin: 'LinkedIn' };
@@ -29,8 +30,8 @@ const AcceptTerms = ({ location, history, redirectRoute, updateCookies, clearRed
             return;
         }
         getPendingTerms(token)
-            .then(response => (response.error ? setError(response.error) : setPending(response)))
-            .catch(() => setError(TRY_AGAIN));
+            .then(setPending)
+            .catch(err => setError(getErrorMessage(err, TRY_AGAIN)));
     }, [token]);
 
     const handleAccept = async () => {
@@ -38,15 +39,12 @@ const AcceptTerms = ({ location, history, redirectRoute, updateCookies, clearRed
         setError('');
         try {
             const response = await acceptTerms(token, accepted);
-            if (response.jwt) {
-                await updateCookies({ token: response.jwt });
-                clearRedirectRoute();
-                history.replace(redirectRoute || ROUTES.HOME);
-                return;
-            }
-            setError(response.error || TRY_AGAIN);
-        } catch {
-            setError(TRY_AGAIN);
+            await updateCookies({ token: response.jwt });
+            clearRedirectRoute();
+            history.replace(redirectRoute || ROUTES.HOME);
+            return;
+        } catch (err) {
+            setError(getErrorMessage(err, TRY_AGAIN));
         }
         setBusy(false);
     };

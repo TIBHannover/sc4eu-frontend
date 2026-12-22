@@ -12,7 +12,7 @@ import OAuth2Strategy from 'passport-oauth2';
 import { PUBLIC_PATH, CALLBACK_URL, REDIRECT_URL } from '../config.js';
 import { loginOrTermsResponse, registerTermsResponse } from '../lib/terms.js';
 import { callUpstreamJson } from '../lib/upstream.js';
-import { isAccountDeactivated } from '../lib/errors.js';
+import { isAccountDeactivated, upstreamErrorMessage } from '../lib/errors.js';
 
 const env = process.env;
 const callbackUrl = provider => `${CALLBACK_URL}${PUBLIC_PATH}/oauth/${provider}/callback`;
@@ -127,14 +127,12 @@ async function loginUser({ displayName, email }, provider) {
     if (isAccountDeactivated(data)) {
         return { deactivated: true };
     }
-    if (status !== 200 || !data) {
-        throw new Error(`Backend login failed (HTTP ${status})`);
-    }
-    if (data.registered === false) {
+    if (status === 404) {
+        // no account for this e-mail address yet: registration needs the explicit acceptance of the terms
         return registerTermsResponse({ authType, email, displayName });
     }
-    if (!data.success) {
-        throw new Error(`Backend login failed: ${data.error ?? 'unknown error'}`);
+    if (status !== 200 || !data) {
+        throw new Error(`Backend login failed (HTTP ${status}): ${upstreamErrorMessage(data, 'unknown error')}`);
     }
     return loginOrTermsResponse(data);
 }

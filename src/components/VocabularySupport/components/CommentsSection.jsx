@@ -710,9 +710,11 @@ const CommentsSection = ({ user, resourceId, comments: termComments, handleSaveD
     const isMobile = useMediaQuery(`(max-width:${SMALL_SCREEN_WIDTH})`);
 
     useEffect(() => {
-        getAllUsers().then(users => {
-            setUsers(users);
-        });
+        getAllUsers()
+            .then(users => {
+                setUsers(users);
+            })
+            .catch(error => console.error('Could not load the users:', error));
     }, []);
 
     const dividerStyle = {

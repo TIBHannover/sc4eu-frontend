@@ -73,13 +73,17 @@ class AddProjectUserModal extends Component {
                                 }
 
                                 if (this.emailRegexp.test(this.state.email)) {
-                                    doesUserExist(this.state.email).then(res => {
-                                        if (res.success) {
-                                            this.props.callback(this.state.email, res.user_id);
-                                        } else {
-                                            this.setState({ emailWarning: 'User with this email does not exists', showWarning: 'true' });
-                                        }
-                                    });
+                                    doesUserExist(this.state.email)
+                                        .then(res => {
+                                            if (res.exists) {
+                                                this.props.callback(this.state.email, res.user_id);
+                                            } else {
+                                                this.setState({ emailWarning: 'User with this email does not exists', showWarning: 'true' });
+                                            }
+                                        })
+                                        .catch(() => {
+                                            this.setState({ emailWarning: 'Something went wrong, please try again', showWarning: 'true' });
+                                        });
                                 } else {
                                     this.setState({ emailWarning: 'Please enter a valid email', showWarning: 'true' });
                                 }
