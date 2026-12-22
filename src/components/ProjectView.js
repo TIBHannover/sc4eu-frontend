@@ -154,11 +154,9 @@ class ProjectView extends Component {
         return false;
     };
 
-    projectCreated = param => {
-        if (param.result === true) {
-            this.setState({ showCreateProjectModal: false });
-            this.props.reloadAfterUpdate();
-        }
+    projectCreated = () => {
+        this.setState({ showCreateProjectModal: false });
+        this.props.reloadAfterUpdate();
     };
 
     emailSent = () => {
@@ -344,8 +342,8 @@ class ProjectView extends Component {
                         toggle={() => {
                             this.setState(prevState => ({ showCreateProjectModal: !prevState.showCreateProjectModal }));
                         }}
-                        callback={param => {
-                            this.projectCreated(param);
+                        callback={() => {
+                            this.projectCreated();
                         }}
                     />
                     {this.state.selectedProject && (

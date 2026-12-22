@@ -6,6 +6,7 @@ import { compose } from 'redux';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router-dom';
 import { createProject } from '../network/projectIndexing';
+import { getErrorMessage } from '../network/networkRequests';
 import { fontStyled } from '../styledComponents/styledFont';
 import { withTheme } from '@emotion/react';
 class CreateProject extends Component {
@@ -90,12 +91,13 @@ class CreateProject extends Component {
             creationDate: new Date().toLocaleString()
         };
 
-        createProject(objToSent).then(res => {
-            if (res.result === false) {
-                this.setState({ showWarning: res.message });
-            }
-            this.props.callback(res);
-        });
+        createProject(objToSent)
+            .then(res => {
+                this.props.callback(res);
+            })
+            .catch(error => {
+                this.setState({ showWarning: getErrorMessage(error) });
+            });
         //this.props.callback({ result: true });
     };
 
