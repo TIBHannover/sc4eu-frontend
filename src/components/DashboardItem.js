@@ -36,25 +36,29 @@ class DashboardItem extends Component {
 
     getRoleForUser = () => {
         const user = this.props.userData;
-        getUserRole(user.uuid).then(userRoleFromBackend => {
-            const index = this.props.roleOptions.findIndex(item => item.value === userRoleFromBackend);
-            this.setState({ roleValue: this.props.roleOptions[index] });
-        });
+        getUserRole(user.uuid)
+            .then(userRoleFromBackend => {
+                const index = this.props.roleOptions.findIndex(item => item.value === userRoleFromBackend);
+                this.setState({ roleValue: this.props.roleOptions[index] });
+            })
+            .catch(error => console.error('Could not load the role of the user:', error));
     };
 
     getProjectsForUser = () => {
         const user = this.props.userData;
 
         const thisUserProjects = [];
-        getUserProjects(user.uuid).then(userProjectsUUID => {
-            userProjectsUUID.forEach(uuid => {
-                const foundIndex = this.props.projects.findIndex(item => item.projectUUID === uuid);
-                if (foundIndex !== undefined) {
-                    thisUserProjects.push(this.props.projects[foundIndex]);
-                }
-            });
-            this.setState({ selectedProjectOptions: thisUserProjects });
-        });
+        getUserProjects(user.uuid)
+            .then(userProjectsUUID => {
+                userProjectsUUID.forEach(uuid => {
+                    const foundIndex = this.props.projects.findIndex(item => item.projectUUID === uuid);
+                    if (foundIndex !== undefined) {
+                        thisUserProjects.push(this.props.projects[foundIndex]);
+                    }
+                });
+                this.setState({ selectedProjectOptions: thisUserProjects });
+            })
+            .catch(error => console.error('Could not load the projects of the user:', error));
     };
 
     // Function to open the alert popup box asking the user if they want to delete the user
@@ -135,61 +139,60 @@ class DashboardItem extends Component {
                 }));
             } else {
                 // Delete User
-                deleteUser(this.state.selectedUserID).then(() => {
-                    // Calls the deleteUser function and handles the response
-                    this.props.callback();
-                    this.resetState();
-                });
+                deleteUser(this.state.selectedUserID)
+                    .then(() => {
+                        this.props.callback();
+                        this.resetState();
+                    })
+                    .catch(error => {
+                        console.warn(error);
+                        this.resetState();
+                    });
             }
         } else if (confirmed && this.state.Action === 'UserProjectDelete') {
             // If confirmed is true and the action is UserProjectDelete
             const { selectedProjectID, selectedUserID } = this.state;
-            unregisterUserFromProject(selectedProjectID, selectedUserID).then(res => {
-                // Calls the unregisterUserFromProject function and handles the response
-                if (res) {
-                    if (res.result === true) {
-                        this.getProjectsForUser();
-                        this.resetState();
-                    } else {
-                        this.setState({
-                            isPopUpOpen: true,
-                            popUpMessage: 'Something went wrong, Please try again',
-                            Action: null,
-                            selectedProjectID: null,
-                            selectedUserID: null
-                        });
-                    }
-                }
-            });
+            unregisterUserFromProject(selectedProjectID, selectedUserID)
+                .then(() => {
+                    this.getProjectsForUser();
+                    this.resetState();
+                })
+                .catch(() => {
+                    this.setState({
+                        isPopUpOpen: true,
+                        popUpMessage: 'Something went wrong, Please try again',
+                        Action: null,
+                        selectedProjectID: null,
+                        selectedUserID: null
+                    });
+                });
         } else if (confirmed && this.state.Action === 'UserProjectAdd') {
             // If confirmed is true and the action is UserProjectAdd
             const { selectedProjectID, selectedUserID } = this.state;
-            addUserToProject(selectedProjectID, selectedUserID).then(res => {
-                // Calls the addUserToProject function and handles the response
-                if (res.result === true) {
+            addUserToProject(selectedProjectID, selectedUserID)
+                .then(() => {
                     this.getProjectsForUser();
                     this.resetState();
-                } else {
-                    console.warn(res);
+                })
+                .catch(error => {
+                    console.warn(error);
                     this.resetState();
-                }
-            });
+                });
         } else if (confirmed && this.state.Action === 'UpdateUserRole') {
             // If confirmed is true and the action is UpdateUserRole
             const newRole = {
                 user_id: this.state.selectedUserID,
                 role_id: this.state.userRoleSelected.roleId
             };
-            updateUserRole(newRole).then(response => {
-                // Calls the updateUserRole function and handles the response
-                if (response === 'true') {
+            updateUserRole(newRole)
+                .then(() => {
                     console.info('User role updated successfully');
                     this.resetState();
-                } else {
-                    console.warn(response);
+                })
+                .catch(error => {
+                    console.warn(error);
                     this.resetState();
-                }
-            });
+                });
         }
     };
 

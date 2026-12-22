@@ -5,6 +5,8 @@ import { connect } from 'react-redux';
 import { clearRedirectRoute, openAuthDialog, toggleAuthDialog, updateAuth, updateCookies } from '../../redux/actions/auth';
 import { compose } from 'redux';
 import { loginViaEmail, regsiterViaEmail, forgotPassword } from '../../network/loginCalls';
+import { getErrorMessage } from '../../network/networkRequests';
+import { ACCOUNT_DEACTIVATED } from '../../constants/globalConstants';
 import { Link } from 'react-router-dom';
 import { AUTH_MODAL_Z_INDEX, minLengthPassword } from '../../constants/globalConstants';
 import success from '../../assets/images/success.png';
@@ -67,24 +69,20 @@ class LoginViaEmail extends Component {
     handleRegister = async e => {
         if (this.isfieldValid()) {
             this.setState({ loading: false });
-            const registerToken = await regsiterViaEmail(
-                this.state.displayName,
-                this.state.email.toLowerCase(),
-                this.state.password,
-                this.state.legalInfoState
-            );
-            if (registerToken.error) {
-                this.setState({
-                    openPopUp: true,
-                    popUpMessage: registerToken.error,
-                    image: error
-                });
-            } else {
+            try {
+                const registerToken = await regsiterViaEmail(
+                    this.state.displayName,
+                    this.state.email.toLowerCase(),
+                    this.state.password,
+                    this.state.legalInfoState
+                );
                 this.setState({ openPopUp: true, popUpMessage: registerToken.message, image: success });
                 // this.props.callback();
-            }
-            if (registerToken?.jwt) {
-                this.props.updateCookies({ token: registerToken.jwt });
+                if (registerToken?.jwt) {
+                    this.props.updateCookies({ token: registerToken.jwt });
+                }
+            } catch (err) {
+                this.setState({ openPopUp: true, popUpMessage: getErrorMessage(err), image: error });
             }
             this.setState({ loading: false });
             return true;
@@ -95,16 +93,12 @@ class LoginViaEmail extends Component {
         let token;
         try {
             token = await loginViaEmail(this.state.email.toLowerCase(), this.state.password);
-        } catch {
-            // e.g. a deactivated account: the network layer already shows the "account deactivated" page
+        } catch (err) {
+            // a deactivated account: the network layer already shows the "account deactivated" page
+            if (err?.detail?.code !== ACCOUNT_DEACTIVATED) {
+                this.setState({ openPopUp: true, popUpMessage: getErrorMessage(err), image: error });
+            }
             return false;
-        }
-        if (token.error) {
-            this.setState({
-                openPopUp: true,
-                popUpMessage: token.error,
-                image: error
-            });
         }
         if (token?.termsToken) {
             // the current terms are not accepted yet: no login until the user accepts them explicitly;
@@ -116,27 +110,21 @@ class LoginViaEmail extends Component {
         if (token?.jwt) {
             await this.props.updateCookies({ token: token.jwt });
         }
-        if (!token.error) {
-            const { redirectRoute } = this.props;
-            this.props.clearRedirectRoute();
-            this.props.callback();
-            if (redirectRoute) {
-                history.push(redirectRoute);
-            }
+        const { redirectRoute } = this.props;
+        this.props.clearRedirectRoute();
+        this.props.callback();
+        if (redirectRoute) {
+            history.push(redirectRoute);
         }
         this.setState({ loading: false });
         return true;
     };
     handleForgotPassword = async e => {
-        const response = await forgotPassword(this.state.email.toLowerCase());
-        if (response.success === false) {
-            this.setState({
-                openPopUp: true,
-                popUpMessage: response.message,
-                image: error
-            });
-        } else {
+        try {
+            const response = await forgotPassword(this.state.email.toLowerCase());
             this.setState({ openPopUp: true, popUpMessage: response.message, image: success });
+        } catch (err) {
+            this.setState({ openPopUp: true, popUpMessage: getErrorMessage(err), image: error });
         }
         this.setState({ loading: false });
         return true;

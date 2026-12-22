@@ -36,16 +36,25 @@ class OntologyIndexing extends Component {
     getOntologiesFromBackend = () => {
         // TODO : this component will need a connection to the redux state for the users;
         // TODO: check if the current user is allowed to view ontologies for this project
-        getAllOntologies(this.state.selectedProject.uuid).then(res => {
-            //There is a chance that the project do not have any ontologies.
-            if (res.ontologyIndex === 'Undefined') {
+        getAllOntologies(this.state.selectedProject.uuid)
+            .then(res => {
+                //There is a chance that the project do not have any ontologies.
+                if (res.length === 0) {
+                    this.setState({ isLoading: false, ontologyList: false });
+                } else {
+                    this.setState({ isLoading: false, ontologyList: res }, async () => {
+                        try {
+                            await this.getCommitHistory();
+                        } catch (error) {
+                            console.error('Could not load the commit history:', error);
+                        }
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Could not load the ontologies:', error);
                 this.setState({ isLoading: false, ontologyList: false });
-            } else {
-                this.setState({ isLoading: false, ontologyList: res }, async () => {
-                    await this.getCommitHistory();
-                });
-            }
-        });
+            });
     };
 
     getCommitHistory = async () => {

@@ -31,7 +31,7 @@ export const getUserSettings = () => {
 };
 
 export const deleteUser = userId => {
-    return submitGetRequest(`${URL_DELETE_USER}/?userId=${userId}`, {}, true);
+    return submitPostRequest(URL_DELETE_USER, { 'Content-Type': 'application/json' }, { userId });
 };
 
 export const getAllRoles = () => {

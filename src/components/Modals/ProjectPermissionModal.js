@@ -8,6 +8,7 @@ import PopUp from '../PopUp';
 import error from '../../assets/images/error.png';
 import success from '../../assets/images/success.png';
 import { getAllSystemAdmin } from '../../network/UserProfileCalls';
+import { getErrorMessage } from '../../network/networkRequests';
 import { fontStyled } from '../../styledComponents/styledFont';
 import { withTheme } from '@emotion/react';
 
@@ -31,11 +32,14 @@ class ProjectPermissionModal extends Component {
         let emailContent;
         const SystemAdminsEmail = [];
         const projectDetails = this.props.projectDetails;
-        await getAllSystemAdmin().then(response => {
-            response.map(SystemAdmin => {
+        try {
+            const admins = await getAllSystemAdmin();
+            admins.forEach(SystemAdmin => {
                 SystemAdminsEmail.push(SystemAdmin.email_address);
             });
-        });
+        } catch (err) {
+            console.error('Could not load the system admins:', err);
+        }
         if (this.props.isRoleChanged) {
             mailReceiver = SystemAdminsEmail;
             emailContent = roleUpdateRequest(this.state.message, this.props.userName).body;
@@ -54,18 +58,14 @@ class ProjectPermissionModal extends Component {
             emailSubject: this.state.subject,
             emailContent: emailContent
         };
-        sendProjectAccessEmail(emailToSend).then(result => {
-            if (result.success === false) {
-                this.setState({
-                    openPopUp: true,
-                    popUpMessage: result.message,
-                    image: error
-                });
-            } else {
+        sendProjectAccessEmail(emailToSend)
+            .then(() => {
                 this.setState({ openPopUp: true, popUpMessage: 'Your request has been sent', image: success });
-            }
-            this.props.callback();
-        });
+            })
+            .catch(err => {
+                this.setState({ openPopUp: true, popUpMessage: getErrorMessage(err), image: error });
+            })
+            .then(() => this.props.callback());
     };
 
     popUpClose = () => {

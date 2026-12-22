@@ -10,6 +10,7 @@ import { withRouter } from 'react-router-dom';
 import UserViewDetails from 'components/UserViewDetails';
 import { onMatomoOptOutState, setMatomoOptOut } from 'utils/matomo';
 import { getUserProfile } from '../network/UserProfileCalls';
+import { getErrorMessage } from '../network/networkRequests';
 import DeleteProfileSection from '../components/DeleteProfileSection';
 import { resetAuth } from '../redux/actions/auth';
 import AlertPopUp from '../components/ReusableComponents/AlertPopUp';
@@ -32,15 +33,13 @@ class UserProfile extends Component {
 
     componentDidMount() {
         this.mounted = true;
-        getUserProfile({ user: this.props.match.params.userId }).then(data => {
-            let json = null;
-            if (data?.body) {
-                json = JSON.parse(data.body);
-                this.setState({ loading: false, data: json });
-            } else {
-                this.setState({ isPopUpOpen: true, loading: false, popError: data?.error });
-            }
-        });
+        getUserProfile({ user: this.props.match.params.userId })
+            .then(data => {
+                this.setState({ loading: false, data: JSON.parse(data.body) });
+            })
+            .catch(error => {
+                this.setState({ isPopUpOpen: true, loading: false, popError: getErrorMessage(error) });
+            });
         onMatomoOptOutState(optedOut => {
             if (this.mounted) this.setState({ matomoOptedOut: optedOut });
         });

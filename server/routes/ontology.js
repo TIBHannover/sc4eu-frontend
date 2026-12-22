@@ -21,19 +21,19 @@ export const ontologyRouter = Router();
 ontologyRouter.get('/getJsonModelForId', async (req, res) => {
     const ontologyId = req.query.ontology_id;
     if (!ontologyId) {
-        return res.status(400).json({ error: 'Missing ontology_id parameter' });
+        return res.status(400).json({ detail: 'Missing ontology_id parameter' });
     }
 
     let backend;
     try {
         backend = await callUpstreamJson('fastapi', { path: '/ontologyIndex/', query: { ontology_id: ontologyId }, timeout: 5000 });
     } catch (error) {
-        return res.status(500).json({ error: 'Failed to fetch from backend', details: error.message });
+        return res.status(500).json({ detail: `Failed to fetch from backend: ${error.message}` });
     }
     if (backend.status !== 200) {
-        return res.status(backend.status || 500).json({ error: 'Backend server error', details: backend.text });
+        return res.status(backend.status || 500).json({ detail: `Backend server error: ${backend.text}` });
     }
-    const invalidBackendResponse = details => res.status(500).json({ error: 'Failed to process backend response', details });
+    const invalidBackendResponse = details => res.status(500).json({ detail: `Failed to process backend response: ${details}` });
     if (!backend.text) {
         return invalidBackendResponse('Empty response from backend');
     }
@@ -53,10 +53,10 @@ ontologyRouter.get('/getJsonModelForId', async (req, res) => {
             timeout: 10_000
         });
     } catch (error) {
-        return res.status(500).json({ error: 'Processing service failed', details: error.message });
+        return res.status(500).json({ detail: `Processing service failed: ${error.message}` });
     }
     if (model.data === undefined) {
-        return res.status(500).json({ error: 'Invalid response from processing service', details: model.text });
+        return res.status(500).json({ detail: `Invalid response from processing service: ${model.text}` });
     }
     return res.json({ ontology_data: model.data });
 });
@@ -65,7 +65,7 @@ ontologyRouter.get('/getJsonModelForId', async (req, res) => {
 ontologyRouter.post('/getJsonModelVOWLWithQuery', async (req, res) => {
     const sparqlQuery = req.body?.sparql_query;
     if (!sparqlQuery) {
-        return res.status(400).json({ error: 'Missing sparql_query in request body' });
+        return res.status(400).json({ detail: 'Missing sparql_query in request body' });
     }
     try {
         const { text, data } = await callUpstreamJson('processing', {
@@ -76,7 +76,7 @@ ontologyRouter.post('/getJsonModelVOWLWithQuery', async (req, res) => {
         });
         return text ? res.json(data ?? text) : res.json();
     } catch (error) {
-        return res.status(500).json({ error: 'Processing service failed', details: error.message });
+        return res.status(500).json({ detail: `Processing service failed: ${error.message}` });
     }
 });
 

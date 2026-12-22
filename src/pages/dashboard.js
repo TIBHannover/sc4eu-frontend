@@ -2,6 +2,7 @@ import React, { Component } from 'react';
 import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { requestDashboard } from '../network/loginCalls';
+import { getErrorMessage } from '../network/networkRequests';
 import { getAllRoles } from '../network/UserProfileCalls';
 import DashboardItem from '../components/DashboardItem';
 import DashboardProjects from '../components/DashboardProjects';
@@ -34,12 +35,10 @@ class Dashboard extends Component {
 
     getBackendData = () => {
         // request dashboard content from Users
-        requestDashboard().then(userFromBackend => {
-            if (userFromBackend.error) {
-                this.setState({ isPopUpOpen: true, loading: false, users: userFromBackend });
-            } else {
+        requestDashboard()
+            .then(userFromBackend => {
                 //request user roles
-                getAllRoles().then(roles => {
+                return getAllRoles().then(roles => {
                     const roleLabels = [];
                     roles.forEach(role => {
                         roleLabels.push({ value: role.role, label: role.role, roleId: role.role_id });
@@ -48,18 +47,22 @@ class Dashboard extends Component {
                         this.setState({ loading: false, users: userFromBackend });
                     });
                 });
-            }
-        });
+            })
+            .catch(error => {
+                this.setState({ isPopUpOpen: true, loading: false, users: { error: getErrorMessage(error, 'Could not load the users') } });
+            });
 
         //request projects
-        getAllProjects().then(getProjectsFromBackend => {
-            const projectsLabels = [];
+        getAllProjects()
+            .then(getProjectsFromBackend => {
+                const projectsLabels = [];
 
-            getProjectsFromBackend.forEach(project => {
-                projectsLabels.push({ value: project.name, label: project.name, projectUUID: project.uuid });
-            });
-            this.setState({ projects: projectsLabels });
-        });
+                getProjectsFromBackend.forEach(project => {
+                    projectsLabels.push({ value: project.name, label: project.name, projectUUID: project.uuid });
+                });
+                this.setState({ projects: projectsLabels });
+            })
+            .catch(error => console.error('Could not load the projects:', error));
     };
 
     dashBoardRowItem = () => {

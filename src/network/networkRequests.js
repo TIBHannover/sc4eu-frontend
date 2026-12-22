@@ -14,7 +14,7 @@ const checkAccountDeactivated = async response => {
             .clone()
             .json()
             .catch(() => null);
-        if (body?.code === ACCOUNT_DEACTIVATED) {
+        if (body?.detail?.code === ACCOUNT_DEACTIVATED) {
             const cookies = new Cookies();
             cookies.remove('token', { path: process.env.REACT_APP_PUBLIC_URL });
             cookies.remove('token_expires_in', { path: process.env.REACT_APP_PUBLIC_URL });
@@ -32,6 +32,16 @@ const checkAccountDeactivated = async response => {
 export const withAuthHeader = (headers = {}) => {
     const token = new Cookies().get('token');
     return token ? { ...headers, Authorization: `Bearer ${token}` } : headers;
+};
+
+/** Message of a rejected request: the backend error body is { detail: '...' }. */
+export const getErrorMessage = (error, fallback = 'Something went wrong. Please try again.') => {
+    const detail = error?.detail;
+    if (typeof detail === 'string') {
+        return detail;
+    }
+    // some errors have a code and a message, e.g. { code: 'EMAIL_NOT_VERIFIED', message }
+    return typeof detail?.message === 'string' ? detail.message : fallback;
 };
 
 export const plainGetRequest = (url, headers) => {
@@ -63,7 +73,17 @@ export const submitGetRequest = (url, headers, send_token = false) => {
                     error.statusCode = response.status;
                     error.statusText = response.statusText;
 
-                    reject(error);
+                    // the backend error message ({ detail }), see getErrorMessage
+                    response
+                        .json()
+                        .then(body => {
+                            error.detail = body?.detail;
+                        })
+                        .catch(() => {})
+                        .then(() => reject(error));
+                } else if (response.status === 204) {
+                    // HTTP 204 No Content success status
+                    return resolve();
                 } else {
                     const json = response.json();
                     if (json.then) {
@@ -102,11 +122,15 @@ export const submitPostRequest = (url, headers, data, jsonStringify = true, send
             .then(response => {
                 if (!response.ok) {
                     const json = response.json();
+                    const fallbackError = new Error(`Error response. (${response.status}) ${response.statusText}`);
                     if (json.then) {
-                        json.then(reject);
+                        json.then(reject, () => reject(fallbackError));
                     } else {
-                        reject(new Error(`Error response. (${response.status}) ${response.statusText}`));
+                        reject(fallbackError);
                     }
+                } else if (response.status === 204) {
+                    // HTTP 204 No Content success status
+                    return resolve();
                 } else {
                     const json = response.json();
                     if (json.then) {

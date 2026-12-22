@@ -2,6 +2,7 @@ import { Button, Col, Form, FormGroup, Input, Label, Modal, ModalBody, ModalFoot
 import React, { Component, createRef } from 'react';
 import parse from 'html-react-parser';
 import { preInitializeOntologyUpload, uploadOntology, userIsAllowdToUploadOntology } from '../network/ontologyIndexing';
+import { getErrorMessage } from '../network/networkRequests';
 import { getGitHubFileContent, getLatestCommit } from '../network/GithubAPICalls';
 import { getGitlabFileContent, getGitlabLatestCommit } from '../network/GitlabAPICalls';
 import PropTypes from 'prop-types';
@@ -41,8 +42,12 @@ class UploadOntology extends Component {
             if (this.props.access_type === 'Public') {
                 this.setState({ allows_upload: true });
             } else {
-                const allows = await userIsAllowdToUploadOntology();
-                this.setState({ allows_upload: allows.result });
+                try {
+                    const allows = await userIsAllowdToUploadOntology();
+                    this.setState({ allows_upload: allows.result });
+                } catch {
+                    this.setState({ allows_upload: false });
+                }
             }
         }
     };
@@ -153,12 +158,13 @@ class UploadOntology extends Component {
             ontology_git_data: this.state.ontology_git_data
         };
         // await networkCall
-        uploadOntology(objToSent).then(res => {
-            if (res.result === false) {
-                this.setState({ showWarning: res.message });
-            }
-            this.props.callback(res);
-        });
+        uploadOntology(objToSent)
+            .then(res => {
+                this.props.callback(res);
+            })
+            .catch(error => {
+                this.setState({ showWarning: getErrorMessage(error) });
+            });
     };
 
     renderStats = () => {

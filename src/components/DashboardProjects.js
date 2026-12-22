@@ -33,14 +33,18 @@ export default class DashboardProjects extends Component {
 
     getProjectsFromBackend = async () => {
         if (this.props.currentUser && this.props.currentUser !== 0) {
-            const userProjectsDetails = await getUserProjectsDetail(this.props.currentUser.userId);
+            try {
+                const userProjectsDetails = await getUserProjectsDetail(this.props.currentUser.userId);
 
-            for (const projectDetails of userProjectsDetails) {
-                const projectUsers = await this.retrieveProjectUsersDetail(projectDetails);
-                projectDetails.members = projectUsers;
+                for (const projectDetails of userProjectsDetails) {
+                    const projectUsers = await this.retrieveProjectUsersDetail(projectDetails);
+                    projectDetails.members = projectUsers;
+                }
+
+                this.setState({ userProjectsDetail: userProjectsDetails });
+            } catch (error) {
+                console.error('Could not load the projects:', error);
             }
-
-            this.setState({ userProjectsDetail: userProjectsDetails });
         }
     };
 
@@ -69,31 +73,29 @@ export default class DashboardProjects extends Component {
     callBackFromAlertBox = confirmed => {
         if (confirmed && this.state.isAuthorized) {
             const { selectedProjectID, selectedUserID } = this.state;
-            unregisterUserFromProject(selectedProjectID, selectedUserID).then(res => {
-                if (res) {
-                    this.getProjectsFromBackend().then(() => {
-                        this.setState(prevState => ({
-                            updateFlipFlop: !prevState.updateFlipFlop,
-                            isPopUpOpen: false,
-                            popUpMessage: '',
-                            isAuthorized: false,
-                            selectedProjectID: null,
-                            selectedUserID: null
-                        }));
-                    });
-                }
-            });
+            unregisterUserFromProject(selectedProjectID, selectedUserID)
+                .then(() => this.getProjectsFromBackend())
+                .then(() => {
+                    this.setState(prevState => ({
+                        updateFlipFlop: !prevState.updateFlipFlop,
+                        isPopUpOpen: false,
+                        popUpMessage: '',
+                        isAuthorized: false,
+                        selectedProjectID: null,
+                        selectedUserID: null
+                    }));
+                })
+                .catch(error => console.error('Could not remove the user from the project:', error));
         }
     };
 
     addUserToProject = async (projectUUID, userUUID) => {
-        addUserToProject(projectUUID, userUUID).then(res => {
-            if (res) {
-                this.getProjectsFromBackend().then(() => {
-                    this.setState(prevState => ({ updateFlipFlop: !prevState.updateFlipFlop }));
-                });
-            }
-        });
+        addUserToProject(projectUUID, userUUID)
+            .then(() => this.getProjectsFromBackend())
+            .then(() => {
+                this.setState(prevState => ({ updateFlipFlop: !prevState.updateFlipFlop }));
+            })
+            .catch(error => console.error('Could not add the user to the project:', error));
     };
 
     COLUMNS = [

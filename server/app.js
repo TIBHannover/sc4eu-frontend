@@ -17,7 +17,7 @@ function errorHandler(error, req, res, next) {
     if (res.headersSent) {
         return next(error);
     }
-    return res.status(error.status ?? 500).json({ error: 'Something went wrong' });
+    return res.status(error.status ?? 500).json({ detail: 'Something went wrong' });
 }
 
 export function createApp() {
@@ -47,7 +47,7 @@ export function createApp() {
     // React app: static files, and index.html for all other paths (client-side routing)
     routes.use(express.static(BUILD_DIR));
     routes.use((req, res) =>
-        req.method === 'GET' || req.method === 'HEAD' ? res.sendFile(path.join(BUILD_DIR, 'index.html')) : res.status(404).json({ error: 'Not found' })
+        req.method === 'GET' || req.method === 'HEAD' ? res.sendFile(path.join(BUILD_DIR, 'index.html')) : res.status(404).json({ detail: 'Not found' })
     );
 
     app.use(PUBLIC_PATH, routes);

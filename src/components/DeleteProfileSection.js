@@ -15,6 +15,7 @@ import {
     useTheme
 } from '@mui/material';
 import { anonymizeOwnProfile, requestProfileDeletion } from '../network/UserProfileCalls';
+import { getErrorMessage } from '../network/networkRequests';
 import AcceptDeclineDialog from './ReusableComponents/AcceptDeclineDialog';
 import { StyledProfileActionGroup } from '../styledComponents/styledComponents';
 
@@ -39,14 +40,10 @@ const DeleteProfileSection = ({ onAccountClosed }) => {
         setBusy(true);
         setError('');
         try {
-            const res = await anonymizeOwnProfile();
-            if (res && !res.error && res.success !== false) {
-                setClosedMessage(
-                    'Your profile has been anonymized. Your e-mail, password and user name were removed; your comments and votes remain. You will now be signed out.'
-                );
-            } else {
-                setError(res?.error || res?.reason || 'Could not anonymize the profile');
-            }
+            await anonymizeOwnProfile();
+            setClosedMessage(
+                'Your profile has been anonymized. Your e-mail, password and user name were removed; your comments and votes remain. You will now be signed out.'
+            );
         } catch {
             setError('Could not anonymize the profile');
         } finally {
@@ -60,13 +57,9 @@ const DeleteProfileSection = ({ onAccountClosed }) => {
         setError('');
         try {
             const res = await requestProfileDeletion();
-            if (res?.success) {
-                setClosedMessage(`${res.message}. You will now be signed out.`);
-            } else {
-                setError(res?.message || res?.error || 'Something went wrong');
-            }
-        } catch {
-            setError('Something went wrong');
+            setClosedMessage(`${res.message}. You will now be signed out.`);
+        } catch (err) {
+            setError(getErrorMessage(err, 'Something went wrong'));
         } finally {
             setDeletionConfirmOpen(false);
             setBusy(false);

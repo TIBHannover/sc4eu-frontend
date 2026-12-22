@@ -84,12 +84,8 @@ function OntologyCard({ ontology, currentUser, callback, autoRefresh, ontologyVe
         setLoading(prev => ({ ...prev, delete: true }));
         setError(null);
         try {
-            const res = await deleteOntology(ontology.uuid);
-            if (res.success === true) {
-                callback(res.result);
-            } else {
-                setError('Failed to delete ontology. Please try again.');
-            }
+            await deleteOntology(ontology.uuid);
+            callback();
         } catch (error) {
             console.error('Error deleting ontology:', error);
             setError('Failed to delete ontology. Please try again.');
@@ -120,7 +116,7 @@ function OntologyCard({ ontology, currentUser, callback, autoRefresh, ontologyVe
                 setLoading(prev => ({ ...prev, update: false, refresh: false }));
                 // Call the callback to update the parent component's state
                 if (callback) {
-                    callback(latestData.result);
+                    callback();
                 }
             } else {
                 setError('Failed to refresh ontology data. Please try again.');

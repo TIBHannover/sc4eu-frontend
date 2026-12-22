@@ -7,6 +7,7 @@ import { Button, Col, Form, FormGroup, Input, Label } from 'reactstrap';
 import success from '../assets/images/success.png';
 import error from '../assets/images/error.png';
 import { setNewPassword } from '../network/loginCalls';
+import { getErrorMessage } from '../network/networkRequests';
 import { fontStyled } from '../styledComponents/styledFont';
 class ResetPassword extends Component {
     constructor(props) {
@@ -39,15 +40,11 @@ class ResetPassword extends Component {
             if (this.props.location.search) {
                 const urlParams = new URLSearchParams(this.props.location.search);
                 const data = Object.fromEntries(urlParams);
-                const response = await setNewPassword(data.token, this.state.password);
-                if (response.success === false) {
-                    this.setState({ message: response.message });
-                    this.setState({ openPopUp: true });
-                    this.setState({ image: error });
-                } else {
-                    this.setState({ message: response.message });
-                    this.setState({ openPopUp: true });
-                    this.setState({ image: success });
+                try {
+                    const response = await setNewPassword(data.token, this.state.password);
+                    this.setState({ message: response.message, openPopUp: true, image: success });
+                } catch (err) {
+                    this.setState({ message: getErrorMessage(err), openPopUp: true, image: error });
                 }
                 return true;
             }
