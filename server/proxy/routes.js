@@ -35,7 +35,7 @@ export const proxyRoutes = [
     },
     {
         method: 'GET',
-        path: '/user/settings/',
+        path: '/user/getSettings',
         target: 'fastapi',
         to: '/users/viewProfile/',
         identity: 'userId+token',
